@@ -46,7 +46,7 @@
     "test:integration": "vitest run --config vitest.integration.config.ts --passWithNoTests"
   },
   "peerDependencies": {
-    "vitest": ">=2"
+    "vitest": ">=4"
   },
   "dependencies": {
     "@babystack/core": "workspace:*",

@@ -27,7 +27,7 @@ describe('DockerBackend.provision', () => {
     return { code: 0, stdout: '', stderr: '' }
   }
 
-  it('emits the expected `docker run` argv (labels, env, loopback ephemeral port) and parses the mapping', async () => {
+  it('emits the expected `docker run` argv (labels, env by name, loopback ephemeral port) and parses the mapping', async () => {
     const { runner, backend } = make(handler)
     const container = await backend.provision({
       image: 'mysql:8.4',
@@ -45,12 +45,25 @@ describe('DockerBackend.provision', () => {
       '--label',
       'babystack.run=r1',
       '-e',
-      'MYSQL_ROOT_PASSWORD=pw',
+      'MYSQL_ROOT_PASSWORD',
       '-p',
       '127.0.0.1::3306',
       'mysql:8.4',
     ])
     expect(runner.calls[1]?.argv).toEqual(['docker', 'port', 'container123', '3306/tcp'])
+  })
+
+  it('passes container env to `docker run` BY NAME: the value is in the docker process env, never in argv', async () => {
+    const { runner, backend } = make(handler)
+    await backend.provision({
+      image: 'mysql:8.4',
+      containerPort: 3306,
+      env: { MYSQL_ROOT_PASSWORD: 's3cr3t' },
+    })
+    expect(runner.calls[0]?.argv.join(' ')).not.toContain('s3cr3t')
+    expect(runner.calls[0]?.options?.env).toEqual({ ...DOCKER_ENV, MYSQL_ROOT_PASSWORD: 's3cr3t' })
+    // Only `docker run` needs the value; the follow-up `docker port` gets the plain docker env.
+    expect(runner.calls[1]?.options?.env).toEqual(DOCKER_ENV)
   })
 
   it('invokes docker with ONLY the docker env (credential boundary — no ambient/source vars)', async () => {
@@ -177,9 +190,12 @@ describe('DockerBackend.find', () => {
     ])
   })
 
-  it('returns [] when the ps command fails', async () => {
+  it('throws DOCKER_UNAVAILABLE when the ps command fails, never reporting "nothing running"', async () => {
     const { backend } = make(() => ({ code: 1, stdout: '', stderr: 'boom' }))
-    expect(await backend.find({ babystack: '1' })).toEqual([])
+    await expect(backend.find({ babystack: '1' })).rejects.toMatchObject({
+      code: 'DOCKER_UNAVAILABLE',
+      message: 'docker ps failed: boom',
+    })
   })
 })
 

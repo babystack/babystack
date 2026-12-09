@@ -76,8 +76,14 @@ data and is a machine-local cache.
   like a different project (point `BABYSTACK_CONFIG` at the config to avoid that).
 - `baseline.json` holds `{ service, ref, checksum, createdAt, bytes, invalidation }`: enough to reload and
   integrity-check the baseline without re-running your seed. It holds no secrets.
-- Per-run directories are not removed by babystack; delete `.babystack/cache/runs/` when you want the space
-  back.
+- Per-run directories (`runs/<runId>`) hold the test path's plaintext seed dump. `provisionStack` returns
+  `removeRunCache()`, bound to exactly the directory it created; the caller invokes it when the run ends (the
+  Vitest `globalSetup` does). `provisionStack` removes the directory itself if provisioning fails. At its
+  start it also sweeps `runs/`: it removes a directory only if its name is a run id (`bs_` and 12 hex
+  digits), it is a real directory (not a symlink), it is more than 24 hours old, and no running container
+  carries that run's `babystack.run` label. A watch-mode session re-reads its dump while its container lives,
+  so a live run is never touched; if Docker cannot be reached the directory is kept. The sweep never fails the
+  run.
 - **Docker labels are the source of truth for a running stack, and there is no state file.** The session
   path stamps `babystack=1` and `babystack.project=<projectId>` on its container and rediscovers it with
   `docker ps` filtered by those labels. The test-run path stamps `babystack.run=<runId>`.
@@ -114,11 +120,12 @@ Status: **implemented**.
 ```ts
 import { provisionStack, leaseEnv } from '@babystack/runtime'
 
-const { stack, cleanup } = await provisionStack() // loads ./babystack.config.ts, or $BABYSTACK_CONFIG
+const { stack, cleanup, removeRunCache } = await provisionStack() // loads ./babystack.config.ts, or $BABYSTACK_CONFIG
 // hand { instance, baseline } to a worker, which then does:
 const env = await leaseEnv(stack.instance, stack.baseline, '1') // fresh database for key "1"
 console.log(env.DATABASE_URL)
 if (cleanup !== 'keep') await stack.dispose()
+await removeRunCache() // the seed dump has no use after the run
 ```
 
 **2. Session path (what the CLI does).**
@@ -171,16 +178,17 @@ its README.)
 
 | Code                                                                                                                    | Raised by                                        | What you see                                                                                                                                                                                                             |
 | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CONFIG_NOT_FOUND`                                                                                                      | `loadConfig` (every entry point that loads it)   | `No babystack config at <absolute path>. …` The file does not exist; run from the folder holding `babystack.config.ts`, or set `BABYSTACK_CONFIG` or pass the path.                                                      |
 | `CONFIG_INVALID`                                                                                                        | `loadConfig`                                     | `<absolute path> must default-export defineConfig({ ... }).` Also any `defineConfig` error, because `loadConfig` re-runs the same checks.                                                                                |
 | `CONFIG_INVALID`                                                                                                        | `resolveMysqlService` (every entry point)        | `Exactly one service is supported; got N.` when there are zero or several services.                                                                                                                                      |
 | `CONFIG_INVALID`                                                                                                        | `resolveMysqlService`                            | `Only the 'mysql' engine is supported; service "<name>" is '<engine>'.`                                                                                                                                                  |
 | `DOCKER_UNAVAILABLE`                                                                                                    | `provisionStack`, `wake`, `findRunning`, `sleep` | ``Docker engine is not reachable — is it running? Check with `docker info`.``                                                                                                                                            |
 | `PROVISION_FAILED`, `WAIT_READY_TIMEOUT`, `BASELINE_BUILD_FAILED`, `BASELINE_CORRUPT`, `LEASE_FAILED`, `DISPOSE_FAILED` | passed through from the adapter                  | See [`@babystack/mysql`](https://github.com/babystack/babystack/blob/main/packages/mysql/README.md#errors) and [`@babystack/docker`](https://github.com/babystack/babystack/blob/main/packages/docker/README.md#errors). |
 
-`loadConfig` can also fail with the underlying import error when the config file is missing or throws while
-loading. `wake` disposes a container it just provisioned if waiting or seeding fails, so a failed `wake`
-leaves nothing running. The CLI prints these as `baby: <CODE>: <message>` (or `{"ok":false,"error":…}` with
-`--json`) and exits 1.
+`loadConfig` also fails with the underlying error when the config file exists but throws while loading (for
+example because it imports a module that is missing); that is not reported as `CONFIG_NOT_FOUND`. `wake` disposes a container it just provisioned if waiting or seeding fails, so a failed `wake`
+leaves nothing running. The CLI prints these as `baby: <CODE>: <message>` (or
+`{"ok":false,"code":"<CODE>","error":"<message>"}` with `--json`) and exits 1.
 
 ## Related documents
 

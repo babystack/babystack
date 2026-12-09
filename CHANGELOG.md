@@ -5,9 +5,38 @@ All notable changes to babystack are recorded here, in the
 
 ## [Unreleased]
 
+### Added
+
+- **@babystack/core:** the error code `CONFIG_NOT_FOUND`.
+- **@babystack/runtime:** a missing config file is reported as `CONFIG_NOT_FOUND`, naming the path it looked for, instead of a raw import error.
+
 ### Changed
 
 - Releases are now published from a pushed version tag, with npm provenance.
+- **@babystack/cli:** `baby --json` failures now report `{ "ok": false, "code": "<CODE>", "error": "<message>" }`: the error code is its own field instead of a prefix of `error`, and every failure carries both. The CLI-only codes are `UNEXPECTED` (not a babystack error), `NOT_AWAKE` (nothing is awake), `CHECKS_FAILED` (`baby doctor` with a failing check, which also keeps `checks`) and `UNKNOWN_COMMAND`.
+- **babystack:** the README leads with what babystack gives coding-agent tasks and test runs.
+- **@babystack/vitest:** the `vitest` peer dependency is now `>=4`, the major CI tests (it was `>=2`, but no
+  earlier major was ever tested). Projects on Vitest 2 or 3 stay on 0.1.x.
+- **@babystack/runtime:** `provisionStack` also returns `removeRunCache()`, which deletes the run's seed-dump folder.
+
+### Fixed
+
+- **@babystack/vitest:** each run's seed dump under `.babystack/cache/runs/` is removed when the run ends, and
+  folders left by interrupted runs are removed by a later run once they are a day old and their container is gone.
+- **@babystack/docker:** `DockerBackend.find` throws `DOCKER_UNAVAILABLE` when `docker ps` fails instead of
+  returning an empty list, so a Docker failure is never mistaken for "nothing running".
+
+### Security
+
+- **@babystack/docker:** the minted MySQL root password is passed to `docker run` by name, so it no longer appears in the host's process list while the container starts.
+- **@babystack/core:** `redactSecrets` no longer slows down quadratically on long crafted input (Node 24, measured
+  locally): its rule for credentials in a URL took 8.3 s on a 240 KB line of repeated `a://b:`, and its rule for
+  JSON Web Tokens took 21 s on a 240 KB line of repeated `eyJ-`; both now take a few milliseconds. A URL password
+  longer than 1024 characters is redacted even with no `@` after it, which also cuts a URL with a port and over
+  1024 characters before any space; a URL user name over 256 characters is not matched.
+- **@babystack/cli:** `baby doctor`'s check for `DATABASE_URL` read at import no longer slows down quadratically on
+  long source lines: crafted lines of 40 to 520 KB took 1 to 12 s and now take under a millisecond. It also stops
+  flagging `DATABASE_URL` mentioned in a comment on a Windows (CRLF) line.
 
 ## [0.1.0] — 2026-07-21
 

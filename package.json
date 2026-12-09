@@ -27,12 +27,14 @@
     "lint:arch": "depcruise packages --config .dependency-cruiser.cjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run test && pnpm run test:release && pnpm run check:release && pnpm run build && pnpm run smoke",
+    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run test && pnpm run test:release && pnpm run check:release && pnpm run build && pnpm run smoke && pnpm run test:site && pnpm run check:site",
     "smoke": "node scripts/smoke.mjs",
     "changeset": "changeset",
     "version:packages": "changeset version && pnpm install --lockfile-only",
     "test:release": "node --test tests/scripts/*.test.mjs",
+    "test:site": "node --test tests/scripts/site/*.test.mjs",
     "check:release": "node ./scripts/check-release.mjs",
+    "check:site": "node ./scripts/site/check-site.mjs",
     "prepare": "husky"
   },
   "devDependencies": {

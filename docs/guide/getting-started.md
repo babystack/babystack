@@ -165,7 +165,7 @@ export default defineConfig({
 > ⚠️ **`pool: 'forks'` is mandatory.** Per-worker env injection relies on separate processes with separate
 > `process.env`. Under `pool: 'threads'`, workers share one `process.env`, the last write wins, and tests
 > randomly connect to the wrong worker's database. `forks` is Vitest's default, but set it explicitly.
-> Requires **Vitest 2+** (developed against 4).
+> Requires **Vitest 4+**, the major CI tests.
 
 Your test — unchanged:
 
@@ -218,7 +218,7 @@ vitest globalSetup (once, main process)
   → read babystack.config.ts + check Docker is reachable (typed DOCKER_UNAVAILABLE if not)
   → provision ONE real mysql:8.4 in Docker on an ephemeral loopback port   [~1–5s boot; the FIRST-EVER run also pulls the image, ~30–90s once]
   → build the seeded baseline ONCE: run your migrate + seed, then mysqldump
-      → cache the dump under .babystack/cache/ (atomic write + sha256)      [rebuilt each run today]
+      → cache the dump under .babystack/cache/runs/<runId>/ (atomic write + sha256)  [rebuilt each run today; removed when the run ends]
   → hand the container coordinates to the workers
 vitest forks N workers → each, in setupFiles:
   → CREATE DATABASE babystack_<svc>_w<POOL_ID>, load the cached dump into it
@@ -253,11 +253,11 @@ its database and a URL. On the next run the baseline is reused, so provisioning 
 
 `cleanup` on a run — how the Vitest `globalSetup` teardown disposes the container:
 
-| Value               | Behavior                                                                                                                                                           |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `destroy` (default) | Container + worker DBs removed at the end of every run.                                                                                                            |
-| `keep`              | ✅ **Honored (0.7b).** The container is left up at teardown (its id printed with a `docker rm -f` / `baby sleep` hint) so you can inspect it, until you remove it. |
-| `keep-on-failure`   | ⏳ **Not yet honored** — the failure variant needs a Vitest run-result hook `globalSetup` teardown doesn't expose; falls through to `destroy` for now.             |
+| Value               | Behavior                                                                                                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `destroy` (default) | Container + worker DBs removed at the end of every run.                                                                                                     |
+| `keep`              | ✅ **Honored.** The container is left up at teardown (its id printed with a `docker rm -f` / `baby sleep` hint) so you can inspect it, until you remove it. |
+| `keep-on-failure`   | ⏳ **Not yet honored** — the failure variant needs a Vitest run-result hook `globalSetup` teardown doesn't expose; falls through to `destroy` for now.      |
 
 Killed a run (Ctrl-C / sleep / OOM)? Teardown didn't fire, so a container can be left behind. The
 label-scoped GC that reaps babystack-labeled leftovers exists (`DockerBackend.gc`) but is **not yet
@@ -270,8 +270,8 @@ never touched.
 
 > `doctor` · `wake` · `home` · `reset` · `sleep` all work today. The Vitest
 > wiring above needs no CLI — this is the **operator + agent** surface. All commands take `--json` (stable
-> shape for CI/agents). The full agent loop is documented in
-> [`packages/cli/README.md`](../../packages/cli/README.md).
+> shape for CI/agents; failures are `{"ok":false,"code":"<CODE>","error":"<message>"}`). The full agent loop is
+> documented in [`packages/cli/README.md`](../../packages/cli/README.md).
 
 The container `baby wake` starts is **detached, so it persists** after the command exits; a later `home` /
 `reset` / `sleep` (a separate process) rediscovers it by a per-project label and recovers the minted password
@@ -401,7 +401,8 @@ Deliberately narrow: this release focuses on the MySQL + Vitest path. Not yet su
   baseline every run (always fresh, never stale — reusing the baseline across Vitest runs is planned along with warm-pool speed work).
 - **Per-file (not per-test) reset.** `truncate` is not supported.
 - **You must gitignore `.babystack/` yourself** (no `baby init` to do it). The cached `dump.sql` contains
-  your full seed data in plaintext — don't commit it.
+  your full seed data in plaintext — don't commit it. A Vitest run removes its own dump when it ends, and
+  a later run removes dumps left by interrupted runs once they are a day old and their container is gone.
 - **Fidelity caveats.** It's a real `mysql:8.4`, but a fresh single host connected as **root** (not prod
   grants — can mask permission bugs), with no replication, and possibly a different version/`sql_mode`/
   collation than prod. Pin `image` (and later a `my.cnf`) to match production. babystack also tests against

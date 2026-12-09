@@ -86,7 +86,7 @@ The directory layout under `.babystack/cache` depends on who is calling (this is
 
 ```
 .babystack/cache/
-  runs/<runId>/baselines/<service>/dump.sql                    Vitest path: one directory per test run
+  runs/<runId>/baselines/<service>/dump.sql                    Vitest path: one directory per test run, removed when the run ends
   projects/<projectId>/baselines/<service>/dump.sql            CLI path: one directory per project
   projects/<projectId>/baselines/<service>/baseline.json       CLI path: reload + reuse metadata
 ```
@@ -159,6 +159,7 @@ See the [API reference](https://github.com/babystack/babystack/blob/main/docs/gu
 | Code                    | Raised by                                                 | What you see                                                                                                                                                                                                          |
 | ----------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PROVISION_FAILED`      | `provision`, `discover`, any call that needs the password | `instance is missing its minted root password`, or `container <id> is missing MYSQL_ROOT_PASSWORD`. Docker-level failures also surface as `PROVISION_FAILED` from `@babystack/docker`.                                |
+| `DOCKER_UNAVAILABLE`    | `discover`                                                | `docker ps failed: <stderr>`, from `@babystack/docker`'s `find`, when Docker cannot list containers.                                                                                                                  |
 | `WAIT_READY_TIMEOUT`    | `waitReady`                                               | `container <id> not ready after 120000ms`.                                                                                                                                                                            |
 | `BASELINE_BUILD_FAILED` | `buildBaseline`                                           | `seed command failed (<command>): <stderr>`, `mysqldump failed: <stderr>`, or `mysql failed: <stderr>` for the build-database statements. Output is passed through `redactSecrets` together with the minted password. |
 | `BASELINE_CORRUPT`      | `openLease`, `ensureLease`                                | `baseline at <path> failed its integrity check (expected sha256:…, got sha256:…) — the cache is corrupt or truncated; rebuild it.` The just-created database is dropped first.                                        |
@@ -173,9 +174,9 @@ To recover from `BASELINE_CORRUPT`, rebuild: delete the affected `.babystack/cac
 - **Never emulate.** It runs the real `mysql` image and the real `mysqldump`/`mysql` clients.
 - **Trust cliff.** A cache that serves stale or wrong seed is worse than no cache, so the dump is
   checksum-verified before every load and written atomically.
-- **Credential boundary.** The password is passed to `mysql` and `mysqldump` by variable name (`MYSQL_PWD`),
-  never on a command line, so it is absent from process listings and from MySQL's "password on the command
-  line" warning.
+- **Credential boundary.** The password is passed by variable name, never on a command line: to
+  `docker run` as `MYSQL_ROOT_PASSWORD`, and to `mysql` and `mysqldump` as `MYSQL_PWD`. So it is absent from
+  process listings and from MySQL's "password on the command line" warning.
 - **Fidelity.** You test against the real open-source MySQL, not a managed variant (Aurora, for example).
 
 ## Related documents

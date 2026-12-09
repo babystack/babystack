@@ -73,16 +73,16 @@ The pure core (no I/O). Origin of the config API and every shared type.
 
 The Vitest consumer. **This is the one package a test user installs.**
 
-| Export                                                                                                                                                          | Kind                 | Stability | Notes                                                                                                                                      |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@babystack/vitest/global-setup`                                                                                                                                | subpath              | ✅        | `globalSetup` entry — provisions + seeds once (main process).                                                                              |
-| `@babystack/vitest/setup`                                                                                                                                       | subpath              | ✅        | `setupFiles` entry — per file, per worker: lease a fresh DB → set `DATABASE_URL`.                                                          |
-| `teardown(stack, cleanup)` (from `@babystack/vitest/global-setup`)                                                                                              | fn                   | 🔧        | Disposes the stack, or logs and keeps it when `cleanup` is `'keep'`. Exported so both branches are unit-testable; Vitest calls it for you. |
-| `defineConfig`                                                                                                                                                  | fn (re-export)       | ✅        | Re-exported from core so the wedge is one install.                                                                                         |
-| Config types                                                                                                                                                    | types (re-export)    | ✅        | `BabystackConfig`, `ServiceConfig`, `MysqlService`, `BaselineConfig`, `TestPolicy`.                                                        |
-| `loadConfig`, `provisionStack`, `leaseEnv`, `resolveMysqlService`, `toProvisionSpec`, `toSeedSpec`, `buildEnvAllowlist`, `createMysqlAdapter`, `AdapterOptions` | fns/type (re-export) | 🔧        | Programmatic helpers from runtime (same ones the CLI uses).                                                                                |
+| Export                                                                                                                                                          | Kind                 | Stability | Notes                                                                                                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@babystack/vitest/global-setup`                                                                                                                                | subpath              | ✅        | `globalSetup` entry — provisions + seeds once (main process).                                                                                                                                              |
+| `@babystack/vitest/setup`                                                                                                                                       | subpath              | ✅        | `setupFiles` entry — per file, per worker: lease a fresh DB → set `DATABASE_URL`.                                                                                                                          |
+| `teardown(stack, cleanup, removeRunCache)` (from `@babystack/vitest/global-setup`)                                                                              | fn                   | 🔧        | Disposes the stack, or logs and keeps it when `cleanup` is `'keep'`; then removes the run's seed-dump folder (a failure only warns). Exported so both branches are unit-testable; Vitest calls it for you. |
+| `defineConfig`                                                                                                                                                  | fn (re-export)       | ✅        | Re-exported from core so the wedge is one install.                                                                                                                                                         |
+| Config types                                                                                                                                                    | types (re-export)    | ✅        | `BabystackConfig`, `ServiceConfig`, `MysqlService`, `BaselineConfig`, `TestPolicy`.                                                                                                                        |
+| `loadConfig`, `provisionStack`, `leaseEnv`, `resolveMysqlService`, `toProvisionSpec`, `toSeedSpec`, `buildEnvAllowlist`, `createMysqlAdapter`, `AdapterOptions` | fns/type (re-export) | 🔧        | Programmatic helpers from runtime (same ones the CLI uses).                                                                                                                                                |
 
-Peer dependency: `vitest >=2` (you bring your own Vitest). The package is ESM-only (`import` condition, no CommonJS entry).
+Peer dependency: `vitest >=4` (you bring your own Vitest; 4 is the major CI tests). The package is ESM-only (`import` condition, no CommonJS entry).
 
 ## 5. `@babystack/cli`
 
@@ -105,23 +105,23 @@ User-facing surface is the CLI itself — [§10](#10-the-baby-cli).
 
 Shared session/lifecycle layer (consumed by `vitest` + `cli`; not installed directly).
 
-| Export                                                                                    | Kind  | Notes                                                                                                |
-| ----------------------------------------------------------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------- |
-| `loadConfig(configPath?)`                                                                 | fn    | Load `babystack.config.ts` (default export).                                                         |
-| `provisionStack(config?)`                                                                 | fn    | Cold path: provision → seed baseline → `{ stack, cleanup }`.                                         |
-| `wake(config?, configPath?, options?)`                                                    | fn    | `baby wake`: provision + seed, leave running; invalidation-aware. `WakeOptions { rebuild? }`.        |
-| `wakeWith(deps, options?)`                                                                | fn    | The `wake` orchestration over an injected `SessionEngine` (advanced/test seam; `wake` is the shell). |
-| `sleep(config?, configPath?)`                                                             | fn    | `baby sleep`: dispose this project's container.                                                      |
-| `findRunning(config?, configPath?)`                                                       | fn    | Discover the running container + baseline (for `home`/`reset`).                                      |
-| `leaseEnv(instance, baseline, key)`                                                       | fn    | Destructive: fresh per-key DB from the baseline → env.                                               |
-| `ensureEnv(instance, baseline, key)`                                                      | fn    | Non-destructive: create+seed only if absent (what `baby home` uses).                                 |
-| `resolveMysqlService(config)`                                                             | fn    | Pick the single MySQL service; throws `CONFIG_INVALID` otherwise.                                    |
-| `resolveInvalidation(service, configPath?)`                                               | fn    | Compute the current invalidation hash (reads watched files).                                         |
-| `shouldReuseBaseline(cached, wantHash, force)`                                            | fn    | Reuse-vs-rebuild decision (pure).                                                                    |
-| `cacheDisabled()`                                                                         | fn    | `BABYSTACK_NO_CACHE` parsing.                                                                        |
-| `createMysqlAdapter(options?)`                                                            | fn    | Construct the MySQL adapter over the Docker backend.                                                 |
-| `toProvisionSpec`, `toSeedSpec`, `buildEnvAllowlist`, `projectId`                         | fns   | Config→spec helpers; scrubbed build env; per-project id (config-path hash).                          |
-| `AdapterOptions`, `WakeOptions`, `WokenStack`, `CleanupMode`, `SessionEngine`, `WakeDeps` | types |                                                                                                      |
+| Export                                                                                    | Kind  | Notes                                                                                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `loadConfig(configPath?)`                                                                 | fn    | Load `babystack.config.ts` (default export).                                                                                                                                                                                                     |
+| `provisionStack(config?)`                                                                 | fn    | Cold path: provision → seed baseline → `{ stack, cleanup, removeRunCache }`. `removeRunCache()` deletes this run's folder holding the plaintext seed dump; call it when the run ends. The folder is removed automatically if provisioning fails. |
+| `wake(config?, configPath?, options?)`                                                    | fn    | `baby wake`: provision + seed, leave running; invalidation-aware. `WakeOptions { rebuild? }`.                                                                                                                                                    |
+| `wakeWith(deps, options?)`                                                                | fn    | The `wake` orchestration over an injected `SessionEngine` (advanced/test seam; `wake` is the shell).                                                                                                                                             |
+| `sleep(config?, configPath?)`                                                             | fn    | `baby sleep`: dispose this project's container.                                                                                                                                                                                                  |
+| `findRunning(config?, configPath?)`                                                       | fn    | Discover the running container + baseline (for `home`/`reset`).                                                                                                                                                                                  |
+| `leaseEnv(instance, baseline, key)`                                                       | fn    | Destructive: fresh per-key DB from the baseline → env.                                                                                                                                                                                           |
+| `ensureEnv(instance, baseline, key)`                                                      | fn    | Non-destructive: create+seed only if absent (what `baby home` uses).                                                                                                                                                                             |
+| `resolveMysqlService(config)`                                                             | fn    | Pick the single MySQL service; throws `CONFIG_INVALID` otherwise.                                                                                                                                                                                |
+| `resolveInvalidation(service, configPath?)`                                               | fn    | Compute the current invalidation hash (reads watched files).                                                                                                                                                                                     |
+| `shouldReuseBaseline(cached, wantHash, force)`                                            | fn    | Reuse-vs-rebuild decision (pure).                                                                                                                                                                                                                |
+| `cacheDisabled()`                                                                         | fn    | `BABYSTACK_NO_CACHE` parsing.                                                                                                                                                                                                                    |
+| `createMysqlAdapter(options?)`                                                            | fn    | Construct the MySQL adapter over the Docker backend.                                                                                                                                                                                             |
+| `toProvisionSpec`, `toSeedSpec`, `buildEnvAllowlist`, `projectId`                         | fns   | Config→spec helpers; scrubbed build env; per-project id (config-path hash).                                                                                                                                                                      |
+| `AdapterOptions`, `WakeOptions`, `WokenStack`, `CleanupMode`, `SessionEngine`, `WakeDeps` | types |                                                                                                                                                                                                                                                  |
 
 ## 7. `@babystack/mysql`
 
@@ -209,8 +209,13 @@ print the usage text and exit `0`. There is no per-command help: the first argum
 `baby: unknown command "<x>"` and the usage text, and exits `1`.
 
 **Failures.** A `BabystackError` prints as `baby: <CODE>: <message>`; any other error as `baby: <message>`;
-with `--json`, as `{"ok":false,"error":"…"}`. `home` and `reset` with nothing running fail with
-``nothing is awake — run `baby wake` first``. `baby doctor` exits `1` when any non-warning check fails.
+with `--json`, as `{"ok":false,"code":"<CODE>","error":"<message>"}`: `code` and `error` are always present, and
+`error` is the message without the code prefix. `code` is a `BabystackError` code (section 12) or a CLI-only
+value (section 12): `NOT_AWAKE`, `CHECKS_FAILED`, `UNKNOWN_COMMAND` or `UNEXPECTED`. `home` and `reset` with
+nothing running fail with ``nothing is awake — run `baby wake` first`` (`NOT_AWAKE`; human output
+`baby: <message>`). `baby doctor` exits `1` when any non-warning check fails; with `--json` it reports
+`CHECKS_FAILED` and keeps its `checks` array. An unknown command with `--json` reports
+`{"ok":false,"code":"UNKNOWN_COMMAND","error":"unknown command \"<x>\""}` with no usage text.
 
 ## 11. Environment variables
 
@@ -235,18 +240,29 @@ with `--json`, as `{"ok":false,"error":"…"}`. `home` and `reset` with nothing 
 
 `BabystackError.code` is one of:
 
-| Code                    | Meaning                                                                                                                                                                                                        |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CONFIG_INVALID`        | Bad/absent config, >1 service (`Exactly one service is supported; got N.`), a non-MySQL engine (`Only the 'mysql' engine is supported; service "<name>" is '<engine>'.`), or a Vitest pool other than `forks`. |
-| `DOCKER_UNAVAILABLE`    | Docker engine not reachable.                                                                                                                                                                                   |
-| `PROVISION_FAILED`      | Container failed to provision / missing minted password.                                                                                                                                                       |
-| `WAIT_READY_TIMEOUT`    | Engine never became ready in time.                                                                                                                                                                             |
-| `BASELINE_BUILD_FAILED` | A `baseline.build` (migrate/seed) command failed.                                                                                                                                                              |
-| `BASELINE_CORRUPT`      | Cached baseline failed its checksum (corrupt/truncated) before load.                                                                                                                                           |
-| `LEASE_FAILED`          | Failed to create/load a per-worker database.                                                                                                                                                                   |
-| `DISPOSE_FAILED`        | Teardown failed.                                                                                                                                                                                               |
-| `ENV_READ_TOO_EARLY`    | (doctor, warn) an import-time `DATABASE_URL` read was detected in `src/`.                                                                                                                                      |
-| `NOT_IMPLEMENTED`       | Reserved; not currently thrown (unsupported engines fail with `CONFIG_INVALID`).                                                                                                                               |
+| Code                    | Meaning                                                                                                                                                                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CONFIG_INVALID`        | Bad config (for example no default export), >1 service (`Exactly one service is supported; got N.`), a non-MySQL engine (`Only the 'mysql' engine is supported; service "<name>" is '<engine>'.`), or a Vitest pool other than `forks`. |
+| `CONFIG_NOT_FOUND`      | The config file does not exist (message names the absolute path it looked for).                                                                                                                                                         |
+| `DOCKER_UNAVAILABLE`    | Docker engine not reachable.                                                                                                                                                                                                            |
+| `PROVISION_FAILED`      | Container failed to provision / missing minted password.                                                                                                                                                                                |
+| `WAIT_READY_TIMEOUT`    | Engine never became ready in time.                                                                                                                                                                                                      |
+| `BASELINE_BUILD_FAILED` | A `baseline.build` (migrate/seed) command failed.                                                                                                                                                                                       |
+| `BASELINE_CORRUPT`      | Cached baseline failed its checksum (corrupt/truncated) before load.                                                                                                                                                                    |
+| `LEASE_FAILED`          | Failed to create/load a per-worker database.                                                                                                                                                                                            |
+| `DISPOSE_FAILED`        | Teardown failed.                                                                                                                                                                                                                        |
+| `ENV_READ_TOO_EARLY`    | (doctor, warn) an import-time `DATABASE_URL` read was detected in `src/`.                                                                                                                                                               |
+| `NOT_IMPLEMENTED`       | Reserved; not currently thrown (unsupported engines fail with `CONFIG_INVALID`).                                                                                                                                                        |
+
+The CLI's `--json` failures (section 10) add four `code` values that exist only in the CLI and are not part of
+`BabystackErrorCode`:
+
+| Code              | Meaning                                                                      |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `NOT_AWAKE`       | `baby home` / `baby reset` found nothing running.                            |
+| `CHECKS_FAILED`   | `baby doctor` has a failing (non-warning) check; the `checks` array is kept. |
+| `UNKNOWN_COMMAND` | The command is not one of the CLI's commands or aliases.                     |
+| `UNEXPECTED`      | The failure is not a `BabystackError`.                                       |
 
 ## 13. Engines
 
