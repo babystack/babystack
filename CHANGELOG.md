@@ -5,9 +5,15 @@ All notable changes to babystack are recorded here, in the
 
 ## [Unreleased]
 
+### Added
+
+- **@babystack/core:** the error code `CONFIG_NOT_FOUND`.
+- **@babystack/runtime:** a missing config file is reported as `CONFIG_NOT_FOUND`, naming the path it looked for, instead of a raw import error.
+
 ### Changed
 
 - Releases are now published from a pushed version tag, with npm provenance.
+- **@babystack/cli:** `baby --json` failures now report `{ "ok": false, "code": "<CODE>", "error": "<message>" }`: the error code is its own field instead of a prefix of `error`, and every failure carries both. The CLI-only codes are `UNEXPECTED` (not a babystack error), `NOT_AWAKE` (nothing is awake), `CHECKS_FAILED` (`baby doctor` with a failing check, which also keeps `checks`) and `UNKNOWN_COMMAND`.
 
 ## [0.1.0] — 2026-07-21
 
