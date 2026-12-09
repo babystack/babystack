@@ -14,19 +14,24 @@ packages:
 catalog:
   typescript: ~6.0.3
   tsup: ^8.5.1
-  vite: ^7.3.6
-  vitest: ^4.1.10
-  '@vitest/coverage-v8': ^4.1.10
+  vite: ^7.3.7
+  vitest: ^4.1.12
+  '@vitest/coverage-v8': ^4.1.12
   '@types/node': ^22.10.5
-  eslint: ^10.7.0
+  eslint: ^10.16.0
   '@eslint/js': ^10.0.1
-  typescript-eslint: ^8.64.0
+  typescript-eslint: ^8.74.0
   prettier: ^3.9.5
   dependency-cruiser: ^18.1.0
   turbo: ^2.10.5
   '@changesets/cli': ^3.1.0
   husky: ^9.1.7
   lint-staged: ^17.0.8
+
+# tsup 8.5.1 pins esbuild ^0.27, which the esbuild advisory (fixed in 0.28.1) still covers; tsup 9 needs Node 22.18+,
+# above this repo's engines floor. Remove once tsup is on a release that depends on esbuild 0.28.1 or later.
+overrides:
+  'tsup>esbuild': ^0.28.1
 
 # Supply-chain cooldown: never resolve a version published less than 7 days ago, even on a frozen install. A
 # compromised release is usually caught and yanked within days. In MINUTES.
