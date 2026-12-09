@@ -5,6 +5,18 @@ All notable changes to babystack are recorded here, in the
 
 ## [Unreleased]
 
+### Added
+
+- **@babystack/cli:** the CLI-only failure code `UNKNOWN_ARGUMENT`, and a `main()` export both `baby` bins share.
+
+### Changed
+
+- **@babystack/cli:** an unknown flag, `--rebuild` on a command other than `wake`, or an extra word now fails with `UNKNOWN_ARGUMENT` instead of being ignored (so are `--`, a bare `-`, `--flag=value`, an empty word, and `help` after a command); `--help` wins over an unknown command, with `--json` it prints the usage text, and there is no per-command help text.
+
+### Fixed
+
+- **@babystack/cli:** `baby <command> --help` prints help instead of running the command; `baby` sets its exit code instead of exiting at once, so large piped output is no longer cut short; a thrown value that cannot be turned into a string is reported as `UNEXPECTED` instead of crashing.
+
 ## [0.2.0] — 2026-12-09
 
 ### Added

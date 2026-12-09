@@ -125,6 +125,134 @@ describe('baby --json failures', () => {
     expect(body.error).toBe(`failed checks: ${failed.join(', ')}`)
     expect(body.checks.find((check) => check.name === 'docker')?.ok).toBe(false)
   })
+
+  it('UNEXPECTED: a thrown object with no prototype reports a string error instead of rejecting', async () => {
+    runtime.wake.mockRejectedValue(Object.create(null))
+    const result = await run(['wake', '--json'])
+    const body = JSON.parse(result.output) as { code: string; error: unknown }
+    expect(body.code).toBe('UNEXPECTED')
+    expect(body.error).toBe('[object Object]')
+  })
+})
+
+describe('baby --help and unknown arguments', () => {
+  it('--help and -h print the usage text without running the command', async () => {
+    for (const flag of ['--help', '-h']) {
+      for (const argv of [
+        ['wake', flag],
+        [flag, 'sleep'],
+        ['home', flag, '--json'],
+      ]) {
+        const result = await run(argv)
+        expect(result.code).toBe(0)
+        expect(result.output).toContain('Usage: baby <command>')
+      }
+    }
+    expect(runtime.wake).not.toHaveBeenCalled()
+    expect(runtime.sleep).not.toHaveBeenCalled()
+    expect(runtime.findRunning).not.toHaveBeenCalled()
+  })
+
+  it('UNKNOWN_ARGUMENT: a misspelled flag, --rebuild off wake, and an extra word fail in JSON', async () => {
+    const cases: [string[], string][] = [
+      [['wake', '--rebuld', '--json'], 'unknown argument "--rebuld" for baby wake'],
+      [['home', '--rebuild', '--json'], 'unknown argument "--rebuild" for baby home'],
+      [['up', 'extra', '--json'], 'unknown argument "extra" for baby wake'],
+    ]
+    for (const [argv, error] of cases) {
+      const result = await run(argv)
+      expect(result.code).toBe(1)
+      expect(JSON.parse(result.output)).toEqual({ ok: false, code: 'UNKNOWN_ARGUMENT', error })
+    }
+    expect(runtime.wake).not.toHaveBeenCalled()
+    expect(runtime.findRunning).not.toHaveBeenCalled()
+  })
+
+  it('UNKNOWN_ARGUMENT: the human form names the argument and prints the usage text', async () => {
+    const result = await run(['wake', '--rebuld'])
+    expect(result.code).toBe(1)
+    expect(result.output).toContain(
+      'baby: unknown argument "--rebuld" for baby wake\n\nbaby — babystack CLI',
+    )
+    expect(runtime.wake).not.toHaveBeenCalled()
+  })
+
+  it('an unknown command is still UNKNOWN_COMMAND, even with an unknown flag', async () => {
+    const result = await run(['frobnicate', '--nope', '--json'])
+    expect(JSON.parse(result.output)).toMatchObject({ code: 'UNKNOWN_COMMAND' })
+  })
+
+  it('--rebuild is still accepted by wake and up', async () => {
+    runtime.wake.mockResolvedValue({
+      instance: { id: 'c1', host: '127.0.0.1', port: 3306 },
+      alreadyRunning: false,
+    })
+    for (const command of ['wake', 'up']) {
+      const result = await run([command, '--rebuild', '--json'])
+      expect(result.code).toBe(0)
+    }
+    expect(runtime.wake).toHaveBeenCalledTimes(2)
+    expect(runtime.wake).toHaveBeenCalledWith(undefined, undefined, { rebuild: true })
+  })
+})
+
+describe('baby argument edge cases', () => {
+  it('UNKNOWN_ARGUMENT: "--", a bare "-", "--flag=value", an empty word and "help" after a command are rejected', async () => {
+    const cases: [string[], string][] = [
+      [['wake', '--'], '--'],
+      [['wake', '-'], '-'],
+      [['--', 'wake'], '--'],
+      [['wake', '--json=1'], '--json=1'],
+      [['wake', ''], ''],
+      [['wake', 'help'], 'help'],
+    ]
+    for (const [argv, arg] of cases) {
+      const result = await run([...argv, '--json'])
+      expect(JSON.parse(result.output)).toEqual({
+        ok: false,
+        code: 'UNKNOWN_ARGUMENT',
+        error: `unknown argument "${arg}" for baby wake`,
+      })
+    }
+    expect(runtime.wake).not.toHaveBeenCalled()
+  })
+
+  it('--help wins over an unknown command', async () => {
+    const result = await run(['frobnicate', '--help'])
+    expect(result.code).toBe(0)
+    expect(result.output).toContain('Usage: baby <command>')
+  })
+
+  it('--help with --json prints the help text, not JSON', async () => {
+    const result = await run(['wake', '--help', '--json'])
+    expect(result.output).toContain('Usage: baby <command> [--json] [--help]')
+  })
+
+  it('UNKNOWN_COMMAND: names that exist on Object.prototype are not commands', async () => {
+    for (const word of ['constructor', '__proto__']) {
+      const result = await run([word, '--json'])
+      expect(JSON.parse(result.output)).toMatchObject({ code: 'UNKNOWN_COMMAND' })
+    }
+  })
+
+  it('UNEXPECTED: a revoked Proxy and a throwing message getter report a string error', async () => {
+    const { proxy, revoke } = Proxy.revocable({}, {})
+    revoke()
+    const throwingMessage = {
+      get message(): string {
+        throw new Error('getter')
+      },
+    }
+    for (const thrown of [proxy, throwingMessage]) {
+      runtime.wake.mockRejectedValue(thrown)
+      const body = JSON.parse((await run(['wake', '--json'])).output) as {
+        code: string
+        error: unknown
+      }
+      expect(body.code).toBe('UNEXPECTED')
+      expect(typeof body.error).toBe('string')
+    }
+  })
 })
 
 describe('baby human failures (unchanged)', () => {

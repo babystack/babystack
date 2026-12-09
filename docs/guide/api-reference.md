@@ -88,16 +88,20 @@ Peer dependency: `vitest >=4` (you bring your own Vitest; 4 is the major CI test
 
 The `baby` command implementation (the `babystack` flagship ships the bin that calls it).
 
-| Export                           | Kind  | Stability | Notes                                                        |
-| -------------------------------- | ----- | --------- | ------------------------------------------------------------ |
-| `run(argv)`                      | fn    | 🔧        | argv → `{ code, output }` (the bin handles process I/O).     |
-| `COMMANDS`                       | const | 🔧        | `['doctor','wake','home','reset','sleep']`.                  |
-| `doctorChecks(dockerAvailable?)` | fn    | 🔧        | The preflight check set (injectable Docker probe for tests). |
-| `readsEnvTooEarly(source)`       | fn    | 🔧        | The `ENV_READ_TOO_EARLY` heuristic.                          |
-| `Command`, `RunResult`, `Check`  | types | 🔧        |                                                              |
+| Export                           | Kind  | Stability | Notes                                                                         |
+| -------------------------------- | ----- | --------- | ----------------------------------------------------------------------------- |
+| `run(argv)`                      | fn    | 🔧        | argv → `{ code, output }` (no process I/O).                                   |
+| `main(argv?)`                    | fn    | 🔧        | Runs `run`, writes stdout, sets `process.exitCode`; both `baby` bins call it. |
+| `COMMANDS`                       | const | 🔧        | `['doctor','wake','home','reset','sleep']`.                                   |
+| `doctorChecks(dockerAvailable?)` | fn    | 🔧        | The preflight check set (injectable Docker probe for tests).                  |
+| `readsEnvTooEarly(source)`       | fn    | 🔧        | The `ENV_READ_TOO_EARLY` heuristic.                                           |
+| `Command`, `RunResult`, `Check`  | types | 🔧        |                                                                               |
 
-`run(argv)` treats no command, `help`, or flags only (such as `--help`) as a request for usage text and
-returns `{ code: 0, output: <usage> }`. See [§10](#10-the-baby-cli).
+`run(argv)` treats `--help` / `-h`, no command, or `help` as a request for usage text and returns
+`{ code: 0, output: <usage> }`. `main(argv = process.argv.slice(2))` awaits `run`, writes the output to stdout
+and sets `process.exitCode` (it never calls `process.exit`, so large piped output is not cut off); if `run`
+rejects, it writes `baby: <message>` to stderr and sets exit code 1; it also ignores `EPIPE` on stdout (a reader
+such as `head` closed early). See [§10](#10-the-baby-cli).
 
 User-facing surface is the CLI itself — [§10](#10-the-baby-cli).
 
@@ -200,21 +204,29 @@ but are all ⏳ — see [§13](#13-engines).
 | `baby reset`  |        | Reload a pristine DB from the baseline (the agent's undo; same URL).                  |
 | `baby sleep`  | `down` | Dispose this project's running stack.                                                 |
 
-**Flags:** `--json` (all), `--rebuild` (`wake`). **Exit codes:** `0` ok · `1` error / not-awake / unknown
-command.
+**Flags:** `--json` and `--help` / `-h` (all commands), `--rebuild` (`wake` and its alias `up` only).
+**Exit codes:** `0` ok · `1` error / not-awake / unknown command / unknown argument.
 
-**Usage text.** `baby` with no command, `baby help`, and `baby --help` (or any invocation with only flags)
-print the usage text and exit `0`. There is no per-command help: the first argument that does not start with
-`-` is taken as the command, so `baby wake --help` runs `wake`. An unknown command prints
+**Usage text.** `--help` or `-h` anywhere in the arguments, `baby` with no command, and `baby help` print the
+usage text and exit `0` without running any command, so `baby wake --help` does not wake anything.
+`--help` wins over an unknown command (usage text, exit `0`), and with `--json` it still prints the usage
+text, not JSON. There is no per-command help text. An unknown command without `--help` prints
 `baby: unknown command "<x>"` and the usage text, and exits `1`.
+
+**Unknown arguments.** A command accepts one command word, `--json`, `--help` / `-h`, and (for `wake`) `--rebuild`.
+Anything else, such as a misspelled flag, `--rebuild` on another command, or a second word, is rejected before
+the command runs. `--`, a bare `-`, the `--flag=value` form, an empty word, and the word `help` after a command are
+rejected the same way: `baby: unknown argument "<arg>" for baby <command>`, then the usage text, exit `1`. With
+`--json` it is `{"ok":false,"code":"UNKNOWN_ARGUMENT","error":"unknown argument \"<arg>\" for baby <command>"}`
+with no usage text. The command word is checked first, so an unknown command still reports `UNKNOWN_COMMAND`.
 
 **Failures.** A `BabystackError` prints as `baby: <CODE>: <message>`; any other error as `baby: <message>`;
 with `--json`, as `{"ok":false,"code":"<CODE>","error":"<message>"}`: `code` and `error` are always present, and
-`error` is the message without the code prefix. `code` is a `BabystackError` code (section 12) or a CLI-only
-value (section 12): `NOT_AWAKE`, `CHECKS_FAILED`, `UNKNOWN_COMMAND` or `UNEXPECTED`. `home` and `reset` with
-nothing running fail with ``nothing is awake — run `baby wake` first`` (`NOT_AWAKE`; human output
-`baby: <message>`). `baby doctor` exits `1` when any non-warning check fails; with `--json` it reports
-`CHECKS_FAILED` and keeps its `checks` array. An unknown command with `--json` reports
+`error` is the message without the code prefix. `code` is a `BabystackError` code (section 12) or a CLI-only value
+(section 12): `NOT_AWAKE`, `CHECKS_FAILED`, `UNKNOWN_COMMAND`, `UNKNOWN_ARGUMENT` or `UNEXPECTED`. `home` and `reset`
+with nothing running fail with ``nothing is awake — run `baby wake` first`` (`NOT_AWAKE`; human output `baby:
+<message>`). `baby doctor` exits `1` when any non-warning check fails; with `--json` it reports `CHECKS_FAILED` and
+keeps its `checks` array. An unknown command with `--json` reports
 `{"ok":false,"code":"UNKNOWN_COMMAND","error":"unknown command \"<x>\""}` with no usage text.
 
 ## 11. Environment variables
@@ -254,15 +266,16 @@ nothing running fail with ``nothing is awake — run `baby wake` first`` (`NOT_A
 | `ENV_READ_TOO_EARLY`    | (doctor, warn) an import-time `DATABASE_URL` read was detected in `src/`.                                                                                                                                                               |
 | `NOT_IMPLEMENTED`       | Reserved; not currently thrown (unsupported engines fail with `CONFIG_INVALID`).                                                                                                                                                        |
 
-The CLI's `--json` failures (section 10) add four `code` values that exist only in the CLI and are not part of
+The CLI's `--json` failures (section 10) add five `code` values that exist only in the CLI and are not part of
 `BabystackErrorCode`:
 
-| Code              | Meaning                                                                      |
-| ----------------- | ---------------------------------------------------------------------------- |
-| `NOT_AWAKE`       | `baby home` / `baby reset` found nothing running.                            |
-| `CHECKS_FAILED`   | `baby doctor` has a failing (non-warning) check; the `checks` array is kept. |
-| `UNKNOWN_COMMAND` | The command is not one of the CLI's commands or aliases.                     |
-| `UNEXPECTED`      | The failure is not a `BabystackError`.                                       |
+| Code               | Meaning                                                                      |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `NOT_AWAKE`        | `baby home` / `baby reset` found nothing running.                            |
+| `CHECKS_FAILED`    | `baby doctor` has a failing (non-warning) check; the `checks` array is kept. |
+| `UNKNOWN_COMMAND`  | The command is not one of the CLI's commands or aliases.                     |
+| `UNKNOWN_ARGUMENT` | A flag or word the command does not accept (section 10).                     |
+| `UNEXPECTED`       | The failure is not a `BabystackError`.                                       |
 
 ## 13. Engines
 
