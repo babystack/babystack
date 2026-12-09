@@ -20,6 +20,7 @@ every family package it depends on or peers with. The workflow names its package
 - [Security checklist before the tag](#security-checklist-before-the-tag)
 - [The version bump](#the-version-bump)
 - [What the automation does](#what-the-automation-does)
+- [Why the leak scan runs inside `verify`](#why-the-leak-scan-runs-inside-verify)
 - [A manual run](#a-manual-run)
 - [Why tokenless](#why-tokenless)
 - [One-time setup](#one-time-setup)
@@ -138,7 +139,8 @@ runs for you.
 - [ ] **The repository settings still read back as set.** Read, never change, from the maintainer's shell:
       `gh api repos/babystack/babystack/actions/permissions --jq .sha_pinning_required`,
       `gh api repos/babystack/babystack --jq '.security_and_analysis, .delete_branch_on_merge'` and
-      `gh api repos/babystack/babystack/private-vulnerability-reporting`.
+      `gh api repos/babystack/babystack/private-vulnerability-reporting` and
+      `gh api repos/babystack/babystack/environments/release --jq .can_admins_bypass`, which should be false.
 - [ ] **`LEAK_SCAN_EXTRA` is readable by write access.** As a repository secret it is available to a workflow that
       someone with write access dispatches on any branch, so the private names it holds are as private as the list of
       people who can push branches, and to any dependency code that runs in CI or in `verify`. Keep that list short, and do not put a credential in it: it holds names, never
@@ -265,6 +267,18 @@ request: read the npm the last release published with (`npm view <package>@<vers
 from `npm view npm versions`, read its changelog, and edit the one line `npm install -g npm@<version>` in the
 `publish` job of `release.yml`. Keep it at or above 11.5.1. The release-workflow test fails on a range, a tag, or a
 version below that.
+
+## Why the leak scan runs inside `verify`
+
+The scan reads the packed tarballs, which exist only after the build, so it sits in `verify`, after the pack. The hard
+boundary in this pipeline is publishing power: `publish` runs no repository code and alone holds the OIDC token. The
+scan is not that boundary. It catches honest mistakes (a private name or an internal document id left in a comment or
+a sourcemap), and the needles are names, never credentials. Moving it to a job that installs nothing would not keep
+dependency code away from the build output it reads, or from CI's copy of the needles, so it would buy nothing. If
+that is ever revisited, change it here, in the template, so every project moves together.
+
+Where the scans run: none on a commit or a push. On each pull request, CI runs the committed-files check (a
+fraction of a second). At release, `verify` scans the committed files again and then the package contents.
 
 ## A manual run
 
