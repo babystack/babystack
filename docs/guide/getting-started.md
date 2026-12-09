@@ -3,7 +3,7 @@
 > **How you use babystack** — the MySQL + Vitest wedge, end to end. Also on the
 > [site](https://babystack.pages.dev). For where it's headed next, see the [roadmap](../ROADMAP.md).
 >
-> ⚠️ **Pre-alpha — but published.** `v0.1.0` is live on npm, so the `pnpm add` and `baby` commands below
+> ⚠️ **Pre-alpha — but published.** `v0.2.0` is live on npm, so the `pnpm add` and `baby` commands below
 > work today. The engine, the Vitest wedge, the `examples/` app, and the `baby` CLI
 > (`doctor`/`wake`/`home`/`reset`/`sleep`) are all **built and proven end-to-end** (real MySQL, parallel
 > isolation, cross-invocation CLI). Interfaces may still shift before `1.0`; the few knobs not yet honored
@@ -411,7 +411,7 @@ Deliberately narrow: this release focuses on the MySQL + Vitest path. Not yet su
 
 ## Trying it today (pre-alpha)
 
-`v0.1.0` is on npm, so the `pnpm add` / `baby` commands above work directly. To run the complete example
+`v0.2.0` is on npm, so the `pnpm add` / `baby` commands above work directly. To run the complete example
 app (or hack on babystack itself), work from the repo:
 
 ```bash
@@ -424,7 +424,7 @@ pnpm --filter users-api test
 The [`examples/users-api`](../../examples/users-api) app is the copy-paste-able, runnable proof: a real
 Express + Drizzle + MySQL API whose `supertest` suite runs against fresh, seeded, isolated real MySQL via
 babystack, with **zero babystack imports** in the tests. Read its README for the annotated walkthrough.
-Or just `pnpm add -D @babystack/vitest` — `v0.1.0` is on npm.
+Or just `pnpm add -D @babystack/vitest` — `v0.2.0` is on npm.
 
 ## Where this is going
 

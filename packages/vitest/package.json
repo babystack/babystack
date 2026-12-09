@@ -1,6 +1,6 @@
 {
   "name": "@babystack/vitest",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "babystack Vitest integration — globalSetup/setupFiles that provision the seeded stack and inject env.",
   "license": "Apache-2.0",
