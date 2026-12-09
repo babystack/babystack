@@ -7,7 +7,7 @@
 import { Buffer } from 'node:buffer'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { URL, fileURLToPath } from 'node:url'
 
 export const ORIGIN = 'https://babystack.pages.dev'
 const OG_IMAGE_URL = `${ORIGIN}/assets/og.png`
@@ -44,7 +44,20 @@ function pushTo(map, key, value) {
   map.set(key, [...(map.get(key) ?? []), value])
 }
 
-const stripHtmlComments = (html) => html.replace(/<!--[\s\S]*?-->/g, '')
+// Removes every `<!-- … -->` (an unclosed one runs to the end), rescanning just before each cut so a `<!--`
+// formed by joining the two sides is removed too.
+const stripHtmlComments = (html) => {
+  let out = html
+  for (
+    let start = out.indexOf('<!--');
+    start !== -1;
+    start = out.indexOf('<!--', Math.max(0, start - 3))
+  ) {
+    const end = out.indexOf('-->', start + 4)
+    out = end === -1 ? out.slice(0, start) : out.slice(0, start) + out.slice(end + 3)
+  }
+  return out
+}
 const stripCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '))
 const normalize = (text) => text.replace(/\s+/g, ' ').trim()
 const readHtml = (path) => stripHtmlComments(readFileSync(path, 'utf8'))
@@ -115,8 +128,11 @@ function readPng(bytes) {
 // /docs are served from docs.html, and / from index.html.
 function localCandidates(siteDir, href) {
   let path = href
-  if (path.startsWith(ORIGIN)) path = path.slice(ORIGIN.length) || '/'
-  else if (/^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith('//')) return null
+  if (/^https?:\/\//i.test(path)) {
+    // Compare origins, not a text prefix: https://babystack.pages.dev.example.com is another site.
+    if (!URL.canParse(path) || new URL(path).origin !== ORIGIN) return null
+    path = new URL(path).pathname
+  } else if (/^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith('//')) return null
   path = path.replace(/[?#].*$/, '')
   if (path === '') return null
   const rel = path.startsWith('/') ? path.slice(1) : path

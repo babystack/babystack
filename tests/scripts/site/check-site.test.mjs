@@ -296,6 +296,14 @@ const ACCEPTED = [
     inWhy(beforeBodyEnd('<img data-src="./nowhere.png" alt="" />')),
   ],
   [
+    'a link to another host whose name starts with the site address',
+    inWhy(beforeBodyEnd('<a href="https://babystack.pages.dev.example.com/nope">x</a>')),
+  ],
+  [
+    'a broken link inside a comment whose opener is split by another comment',
+    inWhy(beforeBodyEnd('<!<!-- x -->-- <a href="./nope.html">x</a> -->')),
+  ],
+  [
     'anchor, mailto, external and fragment links',
     inWhy(
       beforeBodyEnd(
