@@ -5,6 +5,8 @@ All notable changes to babystack are recorded here, in the
 
 ## [Unreleased]
 
+### Changed
+
 - Releases are now published from a pushed version tag, with npm provenance.
 
 ## [0.1.0] — 2026-07-21
