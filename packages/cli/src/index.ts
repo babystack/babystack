@@ -273,7 +273,7 @@ const ASSIGN_READ =
   /^(?:export\s+)?(?:const|let|var)\s+\w+\s*=(?![ \t]*(?:async\b|function\b|\([^)]*\)\s*=>|[\w$]+\s*=>))[^\n]*\bDATABASE_URL\b/
 // `const { … } = <rest>`: one linear match; the DATABASE_URL and process.env tests run on its parts, so no two
 // open-ended repeats compete for the same characters (which made the old single pattern quadratic).
-const DESTRUCTURE = /^(?:export\s+)?(?:const|let|var)\s*\{([^}]*)\}\s*=(.*)$/
+const DESTRUCTURE = /^(?:export\s+)?(?:const|let|var)\s*\{([^}]*)\}\s*=([^\n]*)/
 const destructuresEnvTooEarly = (line: string): boolean => {
   const match = DESTRUCTURE.exec(line)
   return (

@@ -62,6 +62,23 @@ describe('redactSecrets', () => {
     expect(performance.now() - started).toBeLessThan(1000)
   })
 
+  it('redacts a URL password longer than 1024 characters, even with no @ after it', () => {
+    const long = 'p'.repeat(2000)
+    expect(redactSecrets(`mysql://root:${long}@h`)).toBe('mysql://root:***@h')
+    expect(redactSecrets(`mysql://root:${long}`)).toBe('mysql://root:***')
+  })
+
+  it('redacts a JWT that follows a hyphen', () => {
+    expect(redactSecrets('x-eyJhbGci.eyJzdWIi.c2ln')).toBe('x-***')
+  })
+
+  it('redacts JSON Web Tokens in linear time on a long crafted input', () => {
+    const crafted = 'eyJ-'.repeat(60_000) // quadratic before: tens of seconds
+    const started = performance.now()
+    redactSecrets(crafted)
+    expect(performance.now() - started).toBeLessThan(1000)
+  })
+
   it('still redacts a URL password that contains a slash', () => {
     expect(redactSecrets('mysql://root:pa/ss@127.0.0.1:3306/db')).toBe(
       'mysql://root:***@127.0.0.1:3306/db',

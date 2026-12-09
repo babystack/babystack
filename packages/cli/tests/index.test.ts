@@ -65,6 +65,10 @@ describe('readsEnvTooEarly (doctor heuristic)', () => {
     expect(readsEnvTooEarly('export const x = 1')).toBe(false)
   })
 
+  it('flags a destructured read on a Windows (CRLF) line', () => {
+    expect(readsEnvTooEarly('const { DATABASE_URL } = process.env\r\n')).toBe(true)
+  })
+
   it('does NOT flag DATABASE_URL in a comment on a Windows (CRLF) line', () => {
     expect(readsEnvTooEarly('const timeout = 5000 // set from DATABASE_URL later\r\n')).toBe(false)
   })
