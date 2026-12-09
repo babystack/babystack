@@ -13,7 +13,7 @@ interface GlobalSetupContext {
 /**
  * Tear the stack down honoring `test.cleanup`. 'keep' leaves the container up for inspection; 'destroy'
  * (the default) disposes. ('keep-on-failure' needs a run-result hook Vitest's globalSetup teardown doesn't
- * provide — it falls through to dispose for now; see the roadmap.) Exported so both branches are
+ * provide — it currently falls through to dispose.) Exported so both branches are
  * unit-testable without a real Docker teardown.
  */
 export async function teardown(stack: Stack, cleanup: CleanupMode): Promise<void> {

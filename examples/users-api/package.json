@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Example app — a real Express + Drizzle + MySQL API whose Vitest suite runs against fresh, seeded, isolated real MySQL via babystack, with zero test-code lifecycle. The definition-of-done proof for the Phase-0 wedge.",
+  "description": "Example app — a real Express + Drizzle + MySQL API whose Vitest suite runs against fresh, seeded, isolated real MySQL via babystack, with zero test-code lifecycle. It shows the zero-lifecycle test setup end to end.",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

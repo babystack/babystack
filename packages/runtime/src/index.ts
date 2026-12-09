@@ -31,7 +31,7 @@ export type CleanupMode = NonNullable<TestPolicy['cleanup']>
 /**
  * The minimal env a baseline `build` (migrate/seed) command may see — the credential boundary. Only these
  * safe basics from the ambient env are passed; the MySQL adapter adds the minted build-DB creds. No app/DB
- * secret from the ambient env crosses into a seed command. (Broader passthrough is a Phase-1 allowlist.)
+ * secret from the ambient env crosses into a seed command. (A configurable environment allowlist is not available yet.)
  */
 const BUILD_ENV_KEYS = ['PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR'] as const
 
@@ -46,7 +46,7 @@ export function buildEnvAllowlist(
   return env
 }
 
-/** Pick the single MySQL service. Phase 0: exactly one service, and it must be `mysql`. */
+/** Pick the single MySQL service. Exactly one service is supported, and it must be `mysql`. */
 export function resolveMysqlService(config: BabystackConfig): {
   name: string
   service: MysqlService
@@ -56,14 +56,14 @@ export function resolveMysqlService(config: BabystackConfig): {
   if (name === undefined || rest.length > 0) {
     throw new BabystackError(
       'CONFIG_INVALID',
-      `Phase 0 supports exactly one service; got ${names.length}.`,
+      `Exactly one service is supported; got ${names.length}.`,
     )
   }
   const service = config.services[name]
   if (service === undefined || service.engine !== 'mysql') {
     throw new BabystackError(
       'CONFIG_INVALID',
-      `Phase 0 supports only the 'mysql' engine; service "${name}" is '${service?.engine}'.`,
+      `Only the 'mysql' engine is supported; service "${name}" is '${service?.engine}'.`,
     )
   }
   return { name, service }

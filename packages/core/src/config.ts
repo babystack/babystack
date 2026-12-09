@@ -2,7 +2,7 @@ import type { Engine, Mode } from './types'
 import { BabystackError } from './types'
 
 export interface BaselineConfig {
-  /** Phase 0: `'logical-dump'` only (mysqldump → reload). `'cow'`/`'clone-plugin'` are added when a real
+  /** Today: `'logical-dump'` only (mysqldump → reload). `'cow'`/`'clone-plugin'` are added when a real
    * second strategy exists — offering them now would be a silently-ignored no-op (fail-fast + YAGNI). */
   readonly strategy?: 'logical-dump'
   /** Shell commands run once to build the reusable baseline (migrate + seed). */
@@ -12,8 +12,8 @@ export interface BaselineConfig {
 }
 
 export interface TestPolicy {
-  /** Phase 0: `'snapshot'` only — a fresh per-worker DB reloaded from the baseline per test file.
-   * `'truncate'` is cut from Phase 0 (added later only on real demand). */
+  /** Today: `'snapshot'` only — a fresh per-worker DB reloaded from the baseline per test file.
+   * `'truncate'` is not supported (it may be added if there is demand). */
   readonly reset?: 'snapshot'
   readonly cleanup?: 'destroy' | 'keep-on-failure' | 'keep'
 }

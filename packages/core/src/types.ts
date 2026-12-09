@@ -6,7 +6,7 @@
 /** Engines babystack orchestrates (real) or delegates to LocalStack. Never emulated. */
 export type Engine = 'mysql' | 'redis' | 'minio' | 'dynamodb-local' | 'elasticmq' | 'localstack'
 
-/** Phase 0 is test-only. `'dev'` / `'agent'` arrive with later wedges (MCP, Phase 2.5+). */
+/** Only test behaviour exists today; `'dev'` / `'agent'` are reserved for the planned MCP agent surface. */
 export type Mode = 'test'
 
 /** Connection info injected into the app/test process, exactly like production. */
@@ -30,7 +30,7 @@ export interface Instance {
 }
 
 /**
- * The seeded baseline artifact — built ONCE and reused (Phase 0: a `mysqldump`). This is just DATA; the
+ * The seeded baseline artifact — built ONCE and reused (today: a `mysqldump`). This is just DATA; the
  * snapshot MECHANIC lives in the engine adapter. There is no `SnapshotDriver` until a 2nd strategy
  * (copy-on-write) exists to justify the abstraction.
  */

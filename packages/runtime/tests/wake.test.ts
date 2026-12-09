@@ -105,7 +105,7 @@ describe('wakeWith', () => {
     expect(result.baseline.invalidation).toBe('NEW')
   })
 
-  it('disposes a discovered-but-unready container and re-provisions fresh (the P1 fix)', async () => {
+  it('disposes a discovered-but-unready container and re-provisions fresh (a stale container is never reused)', async () => {
     const engine = new FakeEngine()
     engine.running = inst('wedged')
     engine.readyThrows = true // waitReady rejects for the discovered container, succeeds for the fresh one

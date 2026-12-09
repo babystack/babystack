@@ -8,7 +8,7 @@ import type { Baseline, EngineAdapter, Instance, Lease } from './types'
  * NOTE: the Vitest vehicle does NOT drive per-worker leases through this Pool — workers live in separate
  * processes and open their lease directly via the adapter ({@link EngineAdapter.openLease}), reaping it by
  * disposing the container at teardown. This Pool is the single-process seam (the forthcoming `baby` CLI /
- * agent data-plane); see the roadmap for the cross-process reconciliation.
+ * agent data-plane); the two paths are not yet unified across processes.
  */
 export interface Pool {
   acquire(key: string): Promise<Lease>
