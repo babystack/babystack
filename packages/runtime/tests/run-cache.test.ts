@@ -83,16 +83,18 @@ describe('sweepStaleRunCaches', () => {
     expect(await readdir(root)).toEqual(['bs_aaaaaaaaaaaa'])
   })
 
-  it('keeps a folder that is exactly 24 hours old', async () => {
+  // A timestamp written and read back can drift by a fraction of a millisecond on some filesystems, so the two
+  // boundary tests sit a second either side of 24 hours rather than on it.
+  it('keeps a folder that is a second under 24 hours old', async () => {
     const now = Date.now()
-    await runFolder('bs_aaaaaaaaaaaa', DAY, now)
+    await runFolder('bs_aaaaaaaaaaaa', DAY - 1000, now)
     await sweep(now)
     expect(await readdir(root)).toEqual(['bs_aaaaaaaaaaaa'])
   })
 
-  it('removes a folder that is 24 hours and 1 ms old', async () => {
+  it('removes a folder that is a second over 24 hours old', async () => {
     const now = Date.now()
-    await runFolder('bs_aaaaaaaaaaaa', DAY + 1, now)
+    await runFolder('bs_aaaaaaaaaaaa', DAY + 1000, now)
     await sweep(now)
     expect(await readdir(root)).toEqual([])
   })
