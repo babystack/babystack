@@ -82,7 +82,7 @@ The Vitest consumer. **This is the one package a test user installs.**
 | Config types                                                                                                                                                    | types (re-export)    | ✅        | `BabystackConfig`, `ServiceConfig`, `MysqlService`, `BaselineConfig`, `TestPolicy`.                                                        |
 | `loadConfig`, `provisionStack`, `leaseEnv`, `resolveMysqlService`, `toProvisionSpec`, `toSeedSpec`, `buildEnvAllowlist`, `createMysqlAdapter`, `AdapterOptions` | fns/type (re-export) | 🔧        | Programmatic helpers from runtime (same ones the CLI uses).                                                                                |
 
-Peer dependency: `vitest >=2` (you bring your own Vitest). The package is ESM-only (`import` condition, no CommonJS entry).
+Peer dependency: `vitest >=4` (you bring your own Vitest; 4 is the major CI tests). The package is ESM-only (`import` condition, no CommonJS entry).
 
 ## 5. `@babystack/cli`
 
