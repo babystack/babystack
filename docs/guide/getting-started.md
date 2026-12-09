@@ -280,7 +280,7 @@ from `docker inspect` — no password is ever written to a file.
 
 The preflight that de-risks setup: Node major (`>=22`), a reachable Docker engine, a valid
 `babystack.config.ts`, and a source-scan of `src/` for a too-early `DATABASE_URL` read (the
-`ENV_READ_TOO_EARLY` heuristic — a **warning**, not a failure: it catches the #1 footgun of capturing the URL
+`env-read` check — a **warning**, not a failure: it catches the #1 footgun of capturing the URL
 at import before babystack injects it). Non-zero exit if a hard check fails.
 
 ```

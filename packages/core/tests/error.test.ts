@@ -32,7 +32,14 @@ describe('isBabystackError', () => {
     expect(isBabystackError(otherCopy)).toBe(true)
   })
 
+  it('is true for a subclass of BabystackError', () => {
+    class Sub extends BabystackError {}
+    expect(isBabystackError(new Sub('LEASE_FAILED', 'x'))).toBe(true)
+  })
+
   it.each([
+    ['a spoofed brand with no code', { [Symbol.for('babystack.error')]: true }],
+    ['a spoofed brand with a non-string code', { [Symbol.for('babystack.error')]: true, code: 7 }],
     ['a plain Error', new Error('x')],
     ['an error with a code but no brand', Object.assign(new Error('x'), { code: 'LEASE_FAILED' })],
     ['null', null],

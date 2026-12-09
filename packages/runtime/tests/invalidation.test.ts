@@ -1,9 +1,15 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import type * as FsPromises from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Baseline, MysqlService } from '@babystack/core'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cacheDisabled, resolveInvalidation, shouldReuseBaseline } from '../src/index'
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof FsPromises>()
+  return { ...actual, readFile: vi.fn(actual.readFile) }
+})
 
 // The trust cliff: a cached baseline may be reused ONLY when its stored hash matches the current inputs.
 // These are pure/fs-only — the wake orchestration that calls them is covered by the integration test.
@@ -97,6 +103,43 @@ describe('resolveInvalidation', () => {
     const error = await resolveInvalidation(service(), configPath()).catch((e: unknown) => e)
     expect(error).toMatchObject({ code: 'CONFIG_INVALID' })
     expect((error as Error).message).toContain(configPath())
+  })
+
+  it.skipIf(process.getuid?.() === 0)(
+    'throws CONFIG_INVALID naming the file and error code when a watched file cannot be read',
+    async () => {
+      await scaffold()
+      const locked = join(dir, 'migrations', '002_locked.sql')
+      await writeFile(locked, 'CREATE TABLE b (id INT);')
+      await chmod(locked, 0o000)
+      const error = await resolveInvalidation(service(), configPath()).catch((e: unknown) => e)
+      expect(error).toMatchObject({ code: 'CONFIG_INVALID' })
+      expect((error as Error).message).toContain(locked)
+      expect((error as Error).message).toContain('EACCES')
+    },
+  )
+
+  it('leaves out a watched file that vanishes between the glob and the read, which changes the hash', async () => {
+    await scaffold()
+    const without = await resolveInvalidation(service(), configPath())
+    const vanishing = join(dir, 'migrations', '002_vanishing.sql')
+    await writeFile(vanishing, 'CREATE TABLE c (id INT);')
+    const withFile = await resolveInvalidation(service(), configPath())
+    expect(withFile).not.toBe(without)
+    // Simulate the deletion landing after the glob: this one read fails with ENOENT.
+    const real = vi.mocked(readFile).getMockImplementation() as typeof readFile
+    vi.mocked(readFile).mockImplementation((async (
+      path: Parameters<typeof readFile>[0],
+      ...rest: unknown[]
+    ) => {
+      if (String(path) === vanishing) throw Object.assign(new Error('gone'), { code: 'ENOENT' })
+      return (real as (...a: unknown[]) => unknown)(path, ...rest)
+    }) as typeof readFile)
+    try {
+      expect(await resolveInvalidation(service(), configPath())).toBe(without)
+    } finally {
+      vi.mocked(readFile).mockImplementation(real)
+    }
   })
 
   it('is stable for identical inputs', async () => {

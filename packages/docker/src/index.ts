@@ -143,9 +143,7 @@ export class DockerBackend {
   async find(labels: Readonly<Record<string, string>>): Promise<string[]> {
     const filters = Object.entries(labels).flatMap(([k, v]) => ['--filter', `label=${k}=${v}`])
     const result = await this.docker(['ps', '-q', '--no-trunc', ...filters])
-    if (result.code !== 0) {
-      throw new BabystackError('DOCKER_UNAVAILABLE', `docker ps failed: ${result.stderr.trim()}`)
-    }
+    if (result.code !== 0) throw psFailed(result.stderr)
     return split(result.stdout)
   }
 
@@ -233,7 +231,7 @@ export class DockerBackend {
   async dispose(id: string): Promise<void> {
     const { code, stderr } = await this.docker(['rm', '-f', '-v', id])
     if (code === 0) return
-    if (/no such container/i.test(stderr)) return // already gone — idempotent success
+    if (isNoSuchContainer(stderr)) return // already gone — idempotent success
     throw new BabystackError('DISPOSE_FAILED', `docker rm failed for ${id}: ${stderr.trim()}`)
   }
 
@@ -248,35 +246,46 @@ export class DockerBackend {
   async gc(options: GcOptions = {}): Promise<string[]> {
     // `--no-trunc` → full 64-char ids, so they match the id `provision` returns (from `docker run`).
     const list = await this.docker(['ps', '-aq', '--no-trunc', '--filter', `label=${OWNER_LABEL}`])
-    if (list.code !== 0) {
-      throw new BabystackError('DOCKER_UNAVAILABLE', `docker ps failed: ${list.stderr.trim()}`)
-    }
+    if (list.code !== 0) throw psFailed(list.stderr)
     let ids = split(list.stdout)
     if (options.exceptRunId !== undefined) {
       const filter = `label=${RUN_LABEL}=${options.exceptRunId}`
       const spare = await this.docker(['ps', '-aq', '--no-trunc', '--filter', filter])
-      if (spare.code !== 0) {
-        throw new BabystackError('DOCKER_UNAVAILABLE', `docker ps failed: ${spare.stderr.trim()}`)
-      }
+      if (spare.code !== 0) throw psFailed(spare.stderr)
       const spared = new Set(split(spare.stdout))
       ids = ids.filter((id) => !spared.has(id))
     }
     // Remove one by one so a container that cannot be removed does not stop the rest being tried.
     const removed: string[] = []
     const failed: string[] = []
+    let firstStderr = ''
     for (const id of ids) {
       const result = await this.docker(['rm', '-f', '-v', id])
-      if (result.code === 0 || /no such container/i.test(result.stderr)) removed.push(id)
-      else failed.push(id)
+      if (result.code === 0 || isNoSuchContainer(result.stderr)) removed.push(id)
+      else {
+        failed.push(id)
+        if (firstStderr === '') firstStderr = result.stderr.trim()
+      }
     }
     if (failed.length > 0) {
       throw new BabystackError(
         'DISPOSE_FAILED',
-        `docker rm failed for ${failed.length} container(s): ${failed.join(', ')}`,
+        `docker rm failed for ${failed.length} container(s): ${failed.join(', ')}; ` +
+          `removed ${removed.length}: ${removed.join(', ') || 'none'}; first error: ${firstStderr}`,
       )
     }
     return removed
   }
+}
+
+/** The error for a failed `docker ps`: a Docker failure must never read as "no containers". */
+function psFailed(stderr: string): BabystackError {
+  return new BabystackError('DOCKER_UNAVAILABLE', `docker ps failed: ${stderr.trim()}`)
+}
+
+/** Docker's stderr for removing a container that is already gone. */
+function isNoSuchContainer(stderr: string): boolean {
+  return /no such container/i.test(stderr)
 }
 
 /** Split docker's newline-separated id output into a clean list. */

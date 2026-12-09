@@ -299,6 +299,15 @@ describe('DockerBackend.gc', () => {
     })
     const removedIds = runner.calls.filter((c) => c.argv[1] === 'rm').map((c) => c.argv.at(-1))
     expect(removedIds).toEqual(['id1', 'id2', 'id3']) // every id was tried
+    const message = String(await backend.gc().catch((e: Error) => e.message))
+    expect(message).toContain('removed 2: id1, id3')
+    expect(message).toContain('first error: removal in progress')
+  })
+
+  it('returns [] and runs no `rm` when the owner label matches no container', async () => {
+    const { runner, backend } = make(() => ({ code: 0, stdout: '\n', stderr: '' }))
+    expect(await backend.gc()).toEqual([])
+    expect(runner.calls.some((c) => c.argv[1] === 'rm')).toBe(false)
   })
 
   it('counts a container that is already gone as removed', async () => {

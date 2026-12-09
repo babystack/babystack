@@ -171,7 +171,7 @@ to replace the allowlist.
 | `DOCKER_UNAVAILABLE` | `find`, `gc`            | `docker ps failed: <stderr>`. A failure is never reported as an empty list, so it cannot be mistaken for "nothing running" (or, in `gc`, "nothing to remove").                             |
 | `WAIT_READY_TIMEOUT` | `waitReady`             | `container <id> not ready after <timeoutMs>ms`.                                                                                                                                            |
 | `DISPOSE_FAILED`     | `dispose`               | `docker rm failed for <id>: <stderr>`. "No such container" is not an error.                                                                                                                |
-| `DISPOSE_FAILED`     | `gc`                    | `docker rm failed for N container(s): <id>, <id>`. Every id is tried first; only the ones that failed are named.                                                                           |
+| `DISPOSE_FAILED`     | `gc`                    | `docker rm failed for N container(s): <ids>; removed M: <ids>; first error: <stderr>`. Every id is tried first.                                                                            |
 
 `isAvailable` never throws on a Docker failure: it returns `false`. `find` and `gc` throw
 `DOCKER_UNAVAILABLE` (above). `NodeCommandRunner.run` rejects with a plain `Error` for an empty argv, and with

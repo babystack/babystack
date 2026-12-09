@@ -26,8 +26,8 @@ All notable changes to babystack are recorded here, in the
 
 ### Fixed
 
-- **@babystack/runtime:** a corrupt or tampered baseline sidecar (invalid JSON, a missing or mistyped field, or a `ref` outside the cache folder) is reported as `BASELINE_CORRUPT`, and `baby wake` rebuilds it instead of trusting it; `baby home` and `baby reset` report the error instead of "nothing is awake".
-- **@babystack/runtime:** a config file that exists but cannot be read fails with `CONFIG_INVALID` instead of silently hashing the service in its place, which could have kept a stale baseline after the file changed.
+- **@babystack/runtime:** a corrupt or tampered baseline sidecar (invalid JSON, a missing or mistyped field, or a `ref` other than the service's own dump) is reported as `BASELINE_CORRUPT`, and `baby wake` rebuilds it instead of trusting it; `baby home` and `baby reset` report the error instead of "nothing is awake". Sidecars written by 0.1.0 pass the new checks unchanged.
+- **@babystack/runtime:** a config file or a watched `invalidateWhenChanged` file that exists but cannot be read fails with `CONFIG_INVALID` instead of being silently left out of the invalidation hash, which could have kept a stale baseline after the file changed.
 - **@babystack/docker:** `gc` throws `DOCKER_UNAVAILABLE` when `docker ps` fails and one `DISPOSE_FAILED` naming the containers it could not remove (after trying all), instead of returning an empty list or ignoring failed removals.
 - **@babystack/vitest:** each run's seed dump under `.babystack/cache/runs/` is removed when the run ends, and
   folders left by interrupted runs are removed by a later run once they are a day old and their container is gone.

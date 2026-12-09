@@ -141,10 +141,10 @@ export class BabystackError extends Error {
  */
 export function isBabystackError(value: unknown): value is BabystackError {
   try {
+    if (typeof value !== 'object' || value === null) return false
     return (
-      typeof value === 'object' &&
-      value !== null &&
-      (value as Record<symbol, unknown>)[BRAND] === true
+      (value as Record<symbol, unknown>)[BRAND] === true &&
+      typeof (value as { code?: unknown }).code === 'string'
     )
   } catch {
     return false

@@ -168,7 +168,9 @@ Other behaviour worth knowing:
   that do I/O, and are listed in the
   [error table of the API reference](https://github.com/babystack/babystack/blob/main/docs/guide/api-reference.md#12-error-codes).
 - Use `isBabystackError(value)` rather than `instanceof BabystackError` when two copies of core may be
-  installed: it checks a brand shared by all copies and never throws.
+  installed: it checks a brand shared by all copies and never throws. It recognises errors from any copy of
+  core that includes this check (errors from 0.1.0 carry no brand), and a structured clone (for example
+  `postMessage`) drops the brand.
 
 ## Related documents
 
