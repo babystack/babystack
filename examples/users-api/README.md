@@ -4,6 +4,14 @@ A tiny but **real** app — Express 5 + Drizzle ORM + MySQL — whose integratio
 seeded, isolated real MySQL database per worker**, with **zero lifecycle code in the tests**. It's the
 end-to-end proof that babystack works on a normal stack, and the thing to copy into your own repo.
 
+## Table of contents
+
+- [Run it](#run-it)
+- [What makes it work — three lines, no test changes](#what-makes-it-work--three-lines-no-test-changes)
+- [The `db/` scripts](#the-db-scripts)
+- [Before / after](#before--after)
+- [What each test proves](#what-each-test-proves)
+
 ## Run it
 
 ```bash
@@ -12,7 +20,7 @@ pnpm install
 pnpm --filter users-api test
 ```
 
-You'll see three test files pass in parallel in ~10s. Under the hood, on that one command babystack:
+You'll see three test files pass in parallel. Under the hood, on that one command babystack:
 
 1. provisioned **one** real `mysql:8.4` container,
 2. ran your `db:migrate` + `db:seed` **once** to build a seeded baseline (`mysqldump`, cached),
@@ -48,6 +56,30 @@ test: {
 **The tests** — [`tests/`](./tests) — import **no babystack**. They hit the Express app with `supertest` and
 read the app's normal `DATABASE_URL`, exactly like production. The app ([`src/`](./src)) can't tell it's in
 a test.
+
+## The `db/` scripts
+
+`baseline.build` in `babystack.config.ts` lists two commands, which are the `package.json` scripts
+`db:migrate` and `db:seed`. They are ordinary Node scripts in [`db/`](./db); babystack never edits them. It
+runs them **once per test run** against a throwaway build database, then dumps the result as the baseline
+every worker starts from.
+
+| Script                               | Runs as           | What it does                                                                                                |
+| ------------------------------------ | ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| [`db/schema.sql`](./db/schema.sql)   | (data)            | The `users` table, with a `UNIQUE` email.                                                                   |
+| [`db/migrate.mjs`](./db/migrate.mjs) | `pnpm db:migrate` | Connects with `process.env.DATABASE_URL` and applies `schema.sql`. A real app would call its migrator here. |
+| [`db/seed.mjs`](./db/seed.mjs)       | `pnpm db:seed`    | Inserts the baseline fixture row (Ada Lovelace) with the same connection.                                   |
+
+Under `vitest` (and `baby wake`), babystack injects `DATABASE_URL` (and `MYSQL_*`) pointing at the build
+database, so the scripts need no setup of their own. You never have to run them yourself. To try them by
+hand, point `DATABASE_URL` at an **empty** MySQL database you control (they fail on one that already has
+the `users` table, such as a seeded `baby home` database) and run, from the repo root:
+
+```bash
+export DATABASE_URL='mysql://user:password@127.0.0.1:3306/scratch'
+pnpm --filter users-api db:migrate
+pnpm --filter users-api db:seed
+```
 
 ## Before / after
 
