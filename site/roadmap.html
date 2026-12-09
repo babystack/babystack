@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>babystack — roadmap</title>
+    <title>babystack roadmap: what has shipped and what is next</title>
     <meta
       name="description"
-      content="Where babystack is going: Phase 0 (the MySQL + Vitest wedge) is complete; next is warm-pool speed, then the public MVP, the agent MCP wedge, and multi-engine breadth. Broaden by re-exposing one engine to new consumers, never by acquiring new problem domains."
+      content="Where babystack is going: the MySQL + Vitest path has shipped; next is warm-pool speed, then the public MVP, the agent MCP wedge, and multi-engine breadth. Broaden by re-exposing one engine to new consumers, never by acquiring new problem domains."
     />
     <link rel="icon" type="image/png" href="assets/logo-light-160.png" />
     <script>
@@ -21,20 +21,30 @@
     <link rel="canonical" href="https://babystack.pages.dev/roadmap" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="babystack" />
-    <meta property="og:title" content="babystack — roadmap" />
+    <meta property="og:title" content="babystack roadmap: what has shipped and what is next" />
     <meta
       property="og:description"
-      content="Where babystack is going: Phase 0 (the MySQL + Vitest wedge) is complete; next is warm-pool speed, then the public MVP, the agent MCP wedge, and multi-engine breadth. Broaden by re-exposing one engine to new consumers, never by acquiring new problem domains."
+      content="Where babystack is going: the MySQL + Vitest path has shipped; next is warm-pool speed, then the public MVP, the agent MCP wedge, and multi-engine breadth. Broaden by re-exposing one engine to new consumers, never by acquiring new problem domains."
     />
     <meta property="og:url" content="https://babystack.pages.dev/roadmap" />
-    <meta property="og:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="babystack — roadmap" />
+    <meta property="og:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="babystack: a baby dolphin peeking out of a stacked box, with the line A local baby of your production stack."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="babystack roadmap: what has shipped and what is next" />
     <meta
       name="twitter:description"
-      content="Where babystack is going: Phase 0 (the MySQL + Vitest wedge) is complete; next is warm-pool speed, then the public MVP, the agent MCP wedge, and multi-engine breadth. Broaden by re-exposing one engine to new consumers, never by acquiring new problem domains."
+      content="Where babystack is going: the MySQL + Vitest path has shipped; next is warm-pool speed, then the public MVP, the agent MCP wedge, and multi-engine breadth. Broaden by re-exposing one engine to new consumers, never by acquiring new problem domains."
     />
-    <meta name="twitter:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
+    <meta name="twitter:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta
+      name="twitter:image:alt"
+      content="babystack: a baby dolphin peeking out of a stacked box, with the line A local baby of your production stack."
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -121,20 +131,20 @@
             One engine — a fresh, seeded, disposable real backend — re-exposed to more consumers
             over time. We broaden by reaching new <em>consumers</em> (local dev, CI, agents), never
             by acquiring new <em>problem domains</em> (data generation, masking, hosting). Built one
-            sub-phase at a time, each behind an adversarial-review gate.
+            small step at a time, each reviewed before it ships.
           </p>
           <p class="note">
-            Status: <span class="accent">pre-alpha</span> · Phase 0 complete (0.1–0.8) · warm-pool
-            speed (0.9) next
+            Status: <span class="accent">pre-alpha</span> · the MySQL + Vitest path has shipped ·
+            warm-pool speed (0.9) next
           </p>
         </div>
       </section>
 
-      <!-- ── phase 0 — done ────────────────────────────────────────────────────────── -->
+      <!-- ── shipped ──────────────────────────────────────────────────────────── -->
       <section class="band">
         <div class="sec">
           <div class="eyebrow">
-            <span class="sq"></span> phase 0 · the wedge
+            <span class="sq"></span> shipped · the wedge
             <span class="badge badge-built" style="margin-left: 6px">complete</span>
           </div>
           <h2 style="margin-top: 14px">MySQL + Vitest, proven on a real app.</h2>
@@ -146,8 +156,8 @@
               href="https://github.com/babystack/babystack/tree/main/examples/users-api"
               >example app</a
             >'s suite runs against fresh, isolated, seeded real MySQL — parallel workers, zero
-            test-code changes, clean teardown, reproducibly. Every sub-phase shipped with tests and
-            passed the review gate.
+            test-code changes, clean teardown, reproducibly. Every piece shipped with tests and
+            passed review.
           </p>
           <div class="grid grid-3" style="margin-top: 32px">
             <div class="card">
@@ -222,9 +232,7 @@
 
           <div class="grid grid-2" style="margin-top: 32px">
             <div class="card">
-              <div class="klabel">
-                phase 2 · speed as DX <span class="badge badge-later">next: 0.9</span>
-              </div>
+              <div class="klabel">speed as DX <span class="badge badge-later">next: 0.9</span></div>
               <h3>Warm-pool speed.</h3>
               <p>
                 A pre-warmed container pool + per-worker DBs + async reset — with honest, measured
@@ -233,9 +241,7 @@
               </p>
             </div>
             <div class="card">
-              <div class="klabel">
-                phase 1 · public MVP <span class="badge badge-later">planned</span>
-              </div>
+              <div class="klabel">public MVP <span class="badge badge-later">planned</span></div>
               <h3>Ship it wide.</h3>
               <p>
                 Logical-dump baseline · conservative invalidation hashing + explicit opt-out (lands
@@ -245,9 +251,7 @@
               </p>
             </div>
             <div class="card">
-              <div class="klabel">
-                phase 2.5 · agents <span class="badge badge-later">planned</span>
-              </div>
+              <div class="klabel">agents <span class="badge badge-later">planned</span></div>
               <h3>The agent data plane.</h3>
               <p>
                 The same engine over an agent-facing interface — <strong>CLI-first</strong> (<code
@@ -258,9 +262,7 @@
               </p>
             </div>
             <div class="card">
-              <div class="klabel">
-                phase 3 · breadth <span class="badge badge-later">planned</span>
-              </div>
+              <div class="klabel">breadth <span class="badge badge-later">planned</span></div>
               <h3>More engines, each a mini-launch.</h3>
               <p>
                 Redis → MinIO (S3) → DynamoDB Local → ElasticMQ (SQS) → the LocalStack driver. The
@@ -272,12 +274,12 @@
 
           <div class="card" style="margin-top: 24px">
             <div class="klabel">
-              phase 4+ · optional / commercial <span class="badge badge-later">someday</span>
+              optional / commercial <span class="badge badge-later">someday</span>
             </div>
             <p>
               Sanitized prod imports (masking default-on) · a full local-dev mode · whole-stack
               consistent-snapshot mode · remote copy-on-write workers and CI database pools.
-              Explored only if the earlier phases pull for it.
+              Explored only if the work above pulls for it.
             </p>
           </div>
         </div>
@@ -299,7 +301,7 @@
             </p>
           </div>
           <p class="note" style="margin-top: 24px; max-width: 68ch">
-            The living plan (with per-sub-phase detail + the deferred hardening backlog) is
+            The living plan (with per-step detail + the deferred hardening backlog) is
             <code class="chip chip-beige">docs/ROADMAP.md</code> in the repo — this page tracks it.
           </p>
         </div>
@@ -322,7 +324,7 @@
             <div class="card">
               <div class="klabel">star &amp; watch</div>
               <p>
-                Star the repo to signal demand, and watch releases so you catch each phase the day
+                Star the repo to signal demand, and watch releases so you catch each release the day
                 it ships.
               </p>
             </div>
@@ -369,8 +371,8 @@
             <span class="wordmark" style="font-size: 16px">babystack</span>
           </a>
           <p class="foot-blurb">
-            Real MySQL, fresh every run — a local baby of your production stack. Seeded, disposable,
-            real backing services for tests and AI agents.
+            A local baby of your production stack. Real, seeded databases for coding-agent tasks and
+            test runs. Real MySQL today.
           </p>
         </div>
         <nav class="foot-col" aria-label="Resources">
@@ -392,7 +394,12 @@
             href="https://github.com/babystack/babystack/blob/main/LICENSE"
             >License · Apache-2.0</a
           >
-          <span class="foot-muted">npm — coming with publish</span>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://www.npmjs.com/package/babystack"
+            >npm</a
+          >
         </nav>
         <nav class="foot-col" aria-label="Community">
           <div class="foot-h">Community</div>
@@ -407,6 +414,12 @@
             rel="noopener noreferrer"
             href="https://github.com/babystack/babystack/blob/main/CONTRIBUTING.md"
             >Contributing</a
+          >
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://github.com/babystack/babystack/blob/main/CODE_OF_CONDUCT.md"
+            >Code of Conduct</a
           >
           <a
             target="_blank"

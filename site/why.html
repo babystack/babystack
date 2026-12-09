@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>babystack — why babystack</title>
+    <title>Why babystack: compared with Testcontainers, Docker Compose and BEGIN/ROLLBACK</title>
     <meta
       name="description"
       content="Why babystack: the only way to test against a real, isolated, seeded MySQL — in parallel, with zero test-code changes, and an agent-native reset loop. An honest comparison vs shared DBs, transaction rollback, SQLite, mocks, docker-compose, and raw Testcontainers, with a measured benchmark."
@@ -21,20 +21,36 @@
     <link rel="canonical" href="https://babystack.pages.dev/why" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="babystack" />
-    <meta property="og:title" content="babystack — why babystack" />
+    <meta
+      property="og:title"
+      content="Why babystack: compared with Testcontainers, Docker Compose and BEGIN/ROLLBACK"
+    />
     <meta
       property="og:description"
       content="Why babystack: the only way to test against a real, isolated, seeded MySQL — in parallel, with zero test-code changes, and an agent-native reset loop. An honest comparison vs shared DBs, transaction rollback, SQLite, mocks, docker-compose, and raw Testcontainers, with a measured benchmark."
     />
     <meta property="og:url" content="https://babystack.pages.dev/why" />
-    <meta property="og:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="babystack — why babystack" />
+    <meta property="og:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="babystack: a baby dolphin peeking out of a stacked box, with the line A local baby of your production stack."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Why babystack: compared with Testcontainers, Docker Compose and BEGIN/ROLLBACK"
+    />
     <meta
       name="twitter:description"
       content="Why babystack: the only way to test against a real, isolated, seeded MySQL — in parallel, with zero test-code changes, and an agent-native reset loop. An honest comparison vs shared DBs, transaction rollback, SQLite, mocks, docker-compose, and raw Testcontainers, with a measured benchmark."
     />
-    <meta name="twitter:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
+    <meta name="twitter:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta
+      name="twitter:image:alt"
+      content="babystack: a baby dolphin peeking out of a stacked box, with the line A local baby of your production stack."
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -374,8 +390,10 @@
             <div class="stat">
               <div class="num">~10.3<span class="unit">s</span></div>
               <p class="lbl">
-                <strong>Warm run (cache hit).</strong> Baseline restored from the cached dump — the
-                build step is skipped entirely.
+                <strong>Warm run, <code class="chip chip-beige">baby wake</code> path.</strong>
+                Baseline restored from the cached dump — the build step is skipped. A plain Vitest
+                run rebuilds the baseline every time today, so this saving is for
+                <code class="chip chip-beige">baby wake</code>, not for the Vitest path.
               </p>
             </div>
             <div class="stat">
@@ -399,9 +417,9 @@
               files / 4 tests, Vitest 4 on forked workers, real
               <code class="chip chip-beige">mysql:8.4</code>. Measured on a MacBook via Colima
               (2-CPU / 4&nbsp;GB VM), Docker 29.5, Node 24. The cache's win scales with your
-              migration + seed size — this example's seed is tiny, so it only saves ~1.4s here; a
-              real schema saves far more. Numbers are a snapshot, not a leaderboard — reproduce them
-              with <code class="chip chip-beige">pnpm --filter users-api test</code>.
+              migration + seed size — this example's seed is tiny, so the cache only saves ~1.4s
+              here; a real schema saves far more. Numbers are a snapshot, not a leaderboard —
+              reproduce them with <code class="chip chip-beige">pnpm --filter users-api test</code>.
             </p>
           </div>
         </div>
@@ -481,8 +499,8 @@
             <span class="wordmark" style="font-size: 16px">babystack</span>
           </a>
           <p class="foot-blurb">
-            Real MySQL, fresh every run — a local baby of your production stack. Seeded, disposable,
-            real backing services for tests and AI agents.
+            A local baby of your production stack. Real, seeded databases for coding-agent tasks and
+            test runs. Real MySQL today.
           </p>
         </div>
         <nav class="foot-col" aria-label="Resources">
@@ -504,7 +522,12 @@
             href="https://github.com/babystack/babystack/blob/main/LICENSE"
             >License · Apache-2.0</a
           >
-          <span class="foot-muted">npm — coming with publish</span>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://www.npmjs.com/package/babystack"
+            >npm</a
+          >
         </nav>
         <nav class="foot-col" aria-label="Community">
           <div class="foot-h">Community</div>
@@ -519,6 +542,12 @@
             rel="noopener noreferrer"
             href="https://github.com/babystack/babystack/blob/main/CONTRIBUTING.md"
             >Contributing</a
+          >
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://github.com/babystack/babystack/blob/main/CODE_OF_CONDUCT.md"
+            >Code of Conduct</a
           >
           <a
             target="_blank"

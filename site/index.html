@@ -4,10 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>babystack — a local baby of your production stack</title>
+    <title>
+      babystack — a local baby of your production stack: real, seeded MySQL for coding agents and
+      tests
+    </title>
     <meta
       name="description"
-      content="Every test run and every AI-agent session gets its own fresh, seeded, disposable copy of your app's real backing services — real MySQL in Docker, thrown away after. Not mocks, not an emulator."
+      content="Give every coding-agent task its own real, seeded database, with an undo button. Your test suite gets the same, with zero test code. Real MySQL today."
     />
     <link rel="icon" type="image/png" href="assets/logo-light-160.png" />
     <!-- Set the theme before first paint (no flash). -->
@@ -21,34 +24,59 @@
     <link rel="canonical" href="https://babystack.pages.dev/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="babystack" />
-    <meta property="og:title" content="babystack — a local baby of your production stack" />
+    <meta
+      property="og:title"
+      content="babystack — a local baby of your production stack: real, seeded MySQL for coding agents and tests"
+    />
     <meta
       property="og:description"
-      content="Every test run and every AI-agent session gets its own fresh, seeded, disposable copy of your app&#x27;s real backing services — real MySQL in Docker, thrown away after. Not mocks, not an emulator."
+      content="Give every coding-agent task its own real, seeded database, with an undo button. Your test suite gets the same, with zero test code. Real MySQL today."
     />
     <meta property="og:url" content="https://babystack.pages.dev/" />
-    <meta property="og:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="babystack — a local baby of your production stack" />
+    <meta property="og:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="babystack: a baby dolphin peeking out of a stacked box, with the line A local baby of your production stack."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="babystack — a local baby of your production stack: real, seeded MySQL for coding agents and tests"
+    />
     <meta
       name="twitter:description"
-      content="Every test run and every AI-agent session gets its own fresh, seeded, disposable copy of your app&#x27;s real backing services — real MySQL in Docker, thrown away after. Not mocks, not an emulator."
+      content="Give every coding-agent task its own real, seeded database, with an undo button. Your test suite gets the same, with zero test code. Real MySQL today."
     />
-    <meta name="twitter:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
+    <meta name="twitter:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta
+      name="twitter:image:alt"
+      content="babystack: a baby dolphin peeking out of a stacked box, with the line A local baby of your production stack."
+    />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "babystack",
-        "description": "Every test run and every AI-agent session gets its own fresh, seeded, disposable copy of your app&#x27;s real backing services — real MySQL in Docker, thrown away after. Not mocks, not an emulator.",
-        "applicationCategory": "DeveloperApplication",
-        "operatingSystem": "macOS, Linux, Windows (via Docker)",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-        "license": "https://www.apache.org/licenses/LICENSE-2.0",
-        "url": "https://babystack.pages.dev",
-        "downloadUrl": "https://www.npmjs.com/package/babystack",
-        "codeRepository": "https://github.com/babystack/babystack",
-        "softwareVersion": "0.1.0"
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://babystack.pages.dev/#website",
+            "name": "babystack",
+            "alternateName": "babystack.pages.dev",
+            "url": "https://babystack.pages.dev/"
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://babystack.pages.dev/#organization",
+            "name": "babystack",
+            "url": "https://babystack.pages.dev/",
+            "logo": "https://babystack.pages.dev/assets/logo-light-160.png",
+            "sameAs": [
+              "https://github.com/babystack/babystack",
+              "https://www.npmjs.com/package/babystack"
+            ]
+          }
+        ]
       }
     </script>
     <link rel="stylesheet" href="styles.css" />
@@ -136,11 +164,8 @@
             <div class="eyebrow"><span class="sq"></span> tests · local dev · AI agents</div>
             <h1>A local baby of<br /><span class="accent">your production stack.</span></h1>
             <p class="lede">
-              Every test run and every AI-agent session gets its own
-              <strong style="color: var(--text)">fresh, seeded, disposable</strong> copy of your
-              app's <strong style="color: var(--text)">real</strong> backing services — spun up in
-              Docker, thrown away after. Not mocks. Not an emulator.
-              <strong style="color: var(--text)">Real MySQL today; more engines next.</strong>
+              Give every coding-agent task its own real, seeded database, with an undo button. Your
+              test suite gets the same, with zero test code. Real MySQL today.
             </p>
             <div class="cta">
               <a class="btn btn-primary btn-lg" href="./usage.html">Get started →</a>
@@ -227,6 +252,7 @@
 test: {
   globalSetup: [<span class="s">'@babystack/vitest/global-setup'</span>],
   setupFiles:  [<span class="s">'@babystack/vitest/setup'</span>],
+  pool: <span class="s">'forks'</span>,
 }</pre>
             </div>
           </div>
@@ -378,8 +404,8 @@ test: {
             <span class="wordmark" style="font-size: 16px">babystack</span>
           </a>
           <p class="foot-blurb">
-            Real MySQL, fresh every run — a local baby of your production stack. Seeded, disposable,
-            real backing services for tests and AI agents.
+            A local baby of your production stack. Real, seeded databases for coding-agent tasks and
+            test runs. Real MySQL today.
           </p>
         </div>
         <nav class="foot-col" aria-label="Resources">
@@ -401,7 +427,12 @@ test: {
             href="https://github.com/babystack/babystack/blob/main/LICENSE"
             >License · Apache-2.0</a
           >
-          <span class="foot-muted">npm — coming with publish</span>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://www.npmjs.com/package/babystack"
+            >npm</a
+          >
         </nav>
         <nav class="foot-col" aria-label="Community">
           <div class="foot-h">Community</div>
@@ -416,6 +447,12 @@ test: {
             rel="noopener noreferrer"
             href="https://github.com/babystack/babystack/blob/main/CONTRIBUTING.md"
             >Contributing</a
+          >
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://github.com/babystack/babystack/blob/main/CODE_OF_CONDUCT.md"
+            >Code of Conduct</a
           >
           <a
             target="_blank"

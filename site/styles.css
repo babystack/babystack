@@ -1,3 +1,21 @@
+/* Desktop scale: the whole site renders at --site-zoom of its CSS size on every device with a mouse or trackpad,
+   at any window width, so narrowing a desktop window never makes the type larger. Phones and tablets, touch
+   screens in landscape included, stay at 100%, so touch targets keep their size. --zoom-applied is the scale in
+   effect: a size meant to render at N px is written as N px divided by it, never by --site-zoom. */
+:root {
+  --site-zoom: 0.85; /* desktop scale: the one knob */
+  --zoom-applied: 1; /* the scale in effect: --site-zoom on desktop, 1 elsewhere */
+}
+
+@media (pointer: fine) {
+  :root {
+    --zoom-applied: var(--site-zoom);
+  }
+  html {
+    zoom: var(--zoom-applied);
+  }
+}
+
 :root {
   --logo: url('assets/logo-light-160.png');
 }
@@ -443,7 +461,7 @@ h2 {
 .term-body {
   padding: 18px 18px 20px;
   font-family: var(--mono);
-  font-size: clamp(12px, 1.35vw, 14px);
+  font-size: calc(clamp(12px, 1.35vw, 14px) / var(--zoom-applied));
   line-height: 1.7;
   color: #e6e9ee;
   min-height: 270px;

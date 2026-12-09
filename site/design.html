@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>babystack — how it works</title>
+    <title>How babystack works: layers, lifecycle and the baseline cache</title>
     <meta
       name="description"
       content="How babystack works: the layers, the cold/hot lifecycle, one container many databases across processes, where the baseline comes from, the speed/cache model, and the rules it never breaks."
@@ -21,20 +21,36 @@
     <link rel="canonical" href="https://babystack.pages.dev/design" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="babystack" />
-    <meta property="og:title" content="babystack — how it works" />
+    <meta
+      property="og:title"
+      content="How babystack works: layers, lifecycle and the baseline cache"
+    />
     <meta
       property="og:description"
       content="How babystack works: the layers, the cold/hot lifecycle, one container many databases across processes, where the baseline comes from, the speed/cache model, and the rules it never breaks."
     />
     <meta property="og:url" content="https://babystack.pages.dev/design" />
-    <meta property="og:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="babystack — how it works" />
+    <meta property="og:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="babystack: a baby dolphin peeking out of a stacked box, with the line A local baby of your production stack."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="How babystack works: layers, lifecycle and the baseline cache"
+    />
     <meta
       name="twitter:description"
       content="How babystack works: the layers, the cold/hot lifecycle, one container many databases across processes, where the baseline comes from, the speed/cache model, and the rules it never breaks."
     />
-    <meta name="twitter:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
+    <meta name="twitter:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta
+      name="twitter:image:alt"
+      content="babystack: a baby dolphin peeking out of a stacked box, with the line A local baby of your production stack."
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -122,7 +138,9 @@
             with a small seeded baseline, and hands every test its own fresh copy over a normal
             connection URL — then throws it away. Here's how the whole thing fits together.
           </p>
-          <p class="note">pre-alpha · Phase 0 complete (0.1–0.8) · warm-pool speed (0.9) next</p>
+          <p class="note">
+            pre-alpha · the MySQL + Vitest path has shipped · warm-pool speed (0.9) next
+          </p>
         </div>
       </section>
 
@@ -372,7 +390,7 @@
             <div class="card">
               <div class="klabel">
                 <code class="chip chip-beige">sql</code> / <code class="chip chip-beige">dump</code>
-                <span class="badge badge-later">Phase 1</span>
+                <span class="badge badge-later">planned</span>
               </div>
               <p>
                 babystack <strong>loads SQL files</strong> you hand it. No migration tooling runs —
@@ -382,7 +400,7 @@
             <div class="card">
               <div class="klabel">
                 <code class="chip chip-beige">from: &lt;url&gt;</code>
-                <span class="badge badge-later">Phase 1</span>
+                <span class="badge badge-later">planned</span>
               </div>
               <p>
                 babystack <strong>dumps an existing DB</strong> once. Creds used only at snapshot
@@ -492,8 +510,8 @@
       <section>
         <div class="sec">
           <div class="eyebrow"><span class="sq"></span> 08 · where we are</div>
-          <h2 style="margin-top: 14px">Phase 0 complete — the MySQL + Vitest wedge, proven.</h2>
-          <p class="lede">One sub-phase at a time, each behind the adversarial review gate.</p>
+          <h2 style="margin-top: 14px">The MySQL + Vitest wedge, proven.</h2>
+          <p class="lede">One piece at a time, each reviewed before it shipped.</p>
           <div class="grid grid-3" style="margin-top: 32px">
             <div class="card">
               <div class="klabel">0.1 core <span class="badge badge-built">done</span></div>
@@ -552,8 +570,8 @@
             <span class="wordmark" style="font-size: 16px">babystack</span>
           </a>
           <p class="foot-blurb">
-            Real MySQL, fresh every run — a local baby of your production stack. Seeded, disposable,
-            real backing services for tests and AI agents.
+            A local baby of your production stack. Real, seeded databases for coding-agent tasks and
+            test runs. Real MySQL today.
           </p>
         </div>
         <nav class="foot-col" aria-label="Resources">
@@ -575,7 +593,12 @@
             href="https://github.com/babystack/babystack/blob/main/LICENSE"
             >License · Apache-2.0</a
           >
-          <span class="foot-muted">npm — coming with publish</span>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://www.npmjs.com/package/babystack"
+            >npm</a
+          >
         </nav>
         <nav class="foot-col" aria-label="Community">
           <div class="foot-h">Community</div>
@@ -590,6 +613,12 @@
             rel="noopener noreferrer"
             href="https://github.com/babystack/babystack/blob/main/CONTRIBUTING.md"
             >Contributing</a
+          >
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://github.com/babystack/babystack/blob/main/CODE_OF_CONDUCT.md"
+            >Code of Conduct</a
           >
           <a
             target="_blank"

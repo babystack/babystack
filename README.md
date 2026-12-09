@@ -7,11 +7,9 @@
 
 # babystack
 
-**Real MySQL, fresh every run — a local baby of your production stack.**
+**A local baby of your production stack.**
 
-_Every test run and every AI-agent session gets its own private, seeded, disposable copy of the **real**
-services your app uses — spun up in Docker, injected as env vars, thrown away after. No shared dev DB, no
-mocks, no lifecycle code in your tests._
+_Give every coding-agent task its own real, seeded database, with an undo button. Your test suite gets the same, with zero test code. Real MySQL today._
 
 [![npm](https://img.shields.io/npm/v/babystack)](https://www.npmjs.com/package/babystack)
 [![CI](https://github.com/babystack/babystack/actions/workflows/ci.yml/badge.svg)](https://github.com/babystack/babystack/actions/workflows/ci.yml)

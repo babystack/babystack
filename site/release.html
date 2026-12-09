@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>babystack v0.1.0 — Phase 0 release</title>
+    <title>babystack v0.1.0 release: the MySQL + Vitest integration and the baby CLI</title>
     <meta
       name="description"
-      content="babystack v0.1.0 (pre-alpha) — Phase 0 complete: the MySQL + Vitest wedge and the baby CLI, proven end-to-end against real MySQL."
+      content="babystack v0.1.0 (pre-alpha): the MySQL + Vitest integration and the baby CLI, proven end-to-end against real MySQL."
     />
     <link rel="icon" type="image/png" href="assets/logo-light-160.png" />
     <script>
@@ -21,20 +21,36 @@
     <link rel="canonical" href="https://babystack.pages.dev/release" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="babystack" />
-    <meta property="og:title" content="babystack v0.1.0 — Phase 0 release" />
+    <meta
+      property="og:title"
+      content="babystack v0.1.0 release: the MySQL + Vitest integration and the baby CLI"
+    />
     <meta
       property="og:description"
-      content="babystack v0.1.0 (pre-alpha) — Phase 0 complete: the MySQL + Vitest wedge and the baby CLI, proven end-to-end against real MySQL."
+      content="babystack v0.1.0 (pre-alpha): the MySQL + Vitest integration and the baby CLI, proven end-to-end against real MySQL."
     />
     <meta property="og:url" content="https://babystack.pages.dev/release" />
-    <meta property="og:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="babystack v0.1.0 — Phase 0 release" />
+    <meta property="og:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="babystack: a baby dolphin peeking out of a stacked box, with the line A local baby of your production stack."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="babystack v0.1.0 release: the MySQL + Vitest integration and the baby CLI"
+    />
     <meta
       name="twitter:description"
-      content="babystack v0.1.0 (pre-alpha) — Phase 0 complete: the MySQL + Vitest wedge and the baby CLI, proven end-to-end against real MySQL."
+      content="babystack v0.1.0 (pre-alpha): the MySQL + Vitest integration and the baby CLI, proven end-to-end against real MySQL."
     />
-    <meta name="twitter:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
+    <meta name="twitter:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta
+      name="twitter:image:alt"
+      content="babystack: a baby dolphin peeking out of a stacked box, with the line A local baby of your production stack."
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -118,9 +134,8 @@
           <div class="eyebrow"><span class="sq"></span> release · pre-alpha</div>
           <h1 style="margin-top: 16px">v0.1.0</h1>
           <p class="lede" style="max-width: 60ch">
-            <strong style="color: var(--text)">Phase 0 complete</strong> — the MySQL + Vitest wedge
-            and the <code class="chip chip-soft">baby</code> CLI, proven end-to-end against real
-            MySQL.
+            <strong style="color: var(--text)">Shipped</strong> — the MySQL + Vitest wedge and the
+            <code class="chip chip-soft">baby</code> CLI, proven end-to-end against real MySQL.
           </p>
           <p class="note" style="max-width: 68ch; margin-bottom: 26px">
             🗓 July 21, 2026 · v0.1.0 · Apache-2.0 · live on npm
@@ -244,8 +259,8 @@
           <div class="eyebrow"><span class="sq"></span> 02 · safety — the trust cliff</div>
           <h2 style="margin-top: 14px">A cache that serves stale seed is worse than no cache.</h2>
           <p class="lede">
-            Correctness before speed. Phase 0 ships the guarantees a fresh-database tool has to earn
-            before anyone can trust it.
+            Correctness before speed. This release ships the guarantees a fresh-database tool has to
+            earn before anyone can trust it.
           </p>
           <div class="grid grid-3">
             <div class="card">
@@ -316,7 +331,7 @@
       <section class="band">
         <div class="sec">
           <div class="eyebrow"><span class="sq"></span> 05 · what's next</div>
-          <h2 style="margin-top: 14px">After Phase 0.</h2>
+          <h2 style="margin-top: 14px">After v0.1.0.</h2>
           <div class="grid grid-3">
             <div class="card">
               <div class="klabel">0.9</div>
@@ -365,7 +380,7 @@
               </span>
               <span class="desc">
                 <strong style="color: var(--text)"
-                  >Phase 0 — the MySQL + Vitest wedge + the
+                  >The MySQL + Vitest wedge + the
                   <code class="chip chip-beige">baby</code> CLI.</strong
                 >
                 The pure core, real-engine adapters, the Vitest integration, and the CLI (doctor ·
@@ -397,8 +412,8 @@
             <span class="wordmark" style="font-size: 16px">babystack</span>
           </a>
           <p class="foot-blurb">
-            Real MySQL, fresh every run — a local baby of your production stack. Seeded, disposable,
-            real backing services for tests and AI agents.
+            A local baby of your production stack. Real, seeded databases for coding-agent tasks and
+            test runs. Real MySQL today.
           </p>
         </div>
         <nav class="foot-col" aria-label="Resources">
@@ -420,7 +435,12 @@
             href="https://github.com/babystack/babystack/blob/main/LICENSE"
             >License · Apache-2.0</a
           >
-          <span class="foot-muted">npm — coming with publish</span>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://www.npmjs.com/package/babystack"
+            >npm</a
+          >
         </nav>
         <nav class="foot-col" aria-label="Community">
           <div class="foot-h">Community</div>
@@ -435,6 +455,12 @@
             rel="noopener noreferrer"
             href="https://github.com/babystack/babystack/blob/main/CONTRIBUTING.md"
             >Contributing</a
+          >
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://github.com/babystack/babystack/blob/main/CODE_OF_CONDUCT.md"
+            >Code of Conduct</a
           >
           <a
             target="_blank"
