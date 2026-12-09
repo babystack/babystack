@@ -136,11 +136,16 @@ export class DockerBackend {
     return { host: '127.0.0.1', port }
   }
 
-  /** Find RUNNING babystack containers matching ALL given labels — powers cross-invocation discovery. */
+  /**
+   * Find RUNNING babystack containers matching ALL given labels — powers cross-invocation discovery. A failed
+   * `docker ps` throws rather than returning `[]`, so a Docker failure is never mistaken for "nothing running".
+   */
   async find(labels: Readonly<Record<string, string>>): Promise<string[]> {
     const filters = Object.entries(labels).flatMap(([k, v]) => ['--filter', `label=${k}=${v}`])
     const result = await this.docker(['ps', '-q', '--no-trunc', ...filters])
-    if (result.code !== 0) return []
+    if (result.code !== 0) {
+      throw new BabystackError('DOCKER_UNAVAILABLE', `docker ps failed: ${result.stderr.trim()}`)
+    }
     return split(result.stdout)
   }
 

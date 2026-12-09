@@ -17,6 +17,14 @@ All notable changes to babystack are recorded here, in the
 - **babystack:** the README leads with what babystack gives coding-agent tasks and test runs.
 - **@babystack/vitest:** the `vitest` peer dependency is now `>=4`, the major CI tests (it was `>=2`, but no
   earlier major was ever tested). Projects on Vitest 2 or 3 stay on 0.1.x.
+- **@babystack/runtime:** `provisionStack` also returns `removeRunCache()`, which deletes the run's seed-dump folder.
+
+### Fixed
+
+- **@babystack/vitest:** each run's seed dump under `.babystack/cache/runs/` is removed when the run ends, and
+  folders left by interrupted runs are removed by a later run once they are a day old and their container is gone.
+- **@babystack/docker:** `DockerBackend.find` throws `DOCKER_UNAVAILABLE` when `docker ps` fails instead of
+  returning an empty list, so a Docker failure is never mistaken for "nothing running".
 
 ### Security
 

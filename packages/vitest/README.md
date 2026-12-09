@@ -64,7 +64,7 @@ container is removed at the end of the run. Each test file starts from exactly t
                            │                                            ▼
                            │                                      process.env.DATABASE_URL, MYSQL_* = this worker's DB
                            ▼
- teardown ─► dispose the container (unless test.cleanup is 'keep')       your tests run, reading DATABASE_URL
+ teardown ─► dispose the container (unless test.cleanup is 'keep') ─► remove the run's seed-dump folder       your tests run, reading DATABASE_URL
 ```
 
 `provide` / `inject` carries only serialisable data (the instance coordinates and the baseline record)
@@ -74,9 +74,14 @@ across the process boundary. The password travels inside the instance; it is nev
 
 - **Baseline cache:** `.babystack/cache/runs/<runId>/baselines/<service>/dump.sql` under the directory you run
   Vitest from, a plaintext SQL dump of your seeded data. Each run gets its own directory, so two Vitest
-  runs in one project (watch mode in two terminals, say) cannot corrupt each other's baseline. babystack
-  does not delete these directories; remove `.babystack/cache/runs/` to reclaim space. **Add `.babystack/`
-  to your `.gitignore`.**
+  runs in one project (watch mode in two terminals, say) cannot corrupt each other's baseline. The
+  directory is removed when the run ends, whether the container is destroyed or kept. If it cannot be removed,
+  the run still passes and prints one warning. A directory left by an interrupted run (the process was killed
+  before teardown) is removed at the start of a later run, but only if it is a run folder (`bs_` and 12 hex
+  digits, not a symlink), is more than a day old, and its container is no longer running; Docker being
+  unreachable keeps it. A watch-mode session re-reads its dump while its container lives, so a live run's
+  folder is never touched. **Add `.babystack/` to
+  your `.gitignore`.**
 - **Container:** found by Docker labels (`babystack=1`, `babystack.run=<runId>`); there is no state file.
   It is removed at teardown.
 - **Databases:** inside the container only, named `babystack_<service>_w<VITEST_POOL_ID>`.
@@ -133,14 +138,14 @@ A runnable app is in
 
 ## Public surface
 
-| Export                                                                                                                                                          | Kind                 | Notes                                                                                                   |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------- |
-| `@babystack/vitest/global-setup` (default export)                                                                                                               | function             | Vitest `globalSetup`.                                                                                   |
-| `teardown(stack, cleanup)` from `@babystack/vitest/global-setup`                                                                                                | function             | Disposes the stack, or logs and keeps it for `cleanup: 'keep'`. Exported so both branches are testable. |
-| `@babystack/vitest/setup`                                                                                                                                       | module               | Vitest `setupFiles` entry (ESM only).                                                                   |
-| `defineConfig`                                                                                                                                                  | function (re-export) | From core.                                                                                              |
-| `BabystackConfig`, `ServiceConfig`, `MysqlService`, `BaselineConfig`, `TestPolicy`                                                                              | types (re-export)    | From core.                                                                                              |
-| `loadConfig`, `provisionStack`, `leaseEnv`, `resolveMysqlService`, `toProvisionSpec`, `toSeedSpec`, `buildEnvAllowlist`, `createMysqlAdapter`, `AdapterOptions` | re-exports           | From `@babystack/runtime`; advanced.                                                                    |
+| Export                                                                                                                                                          | Kind                 | Notes                                                                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@babystack/vitest/global-setup` (default export)                                                                                                               | function             | Vitest `globalSetup`.                                                                                                                                                   |
+| `teardown(stack, cleanup, removeRunCache)` from `@babystack/vitest/global-setup`                                                                                | function             | Disposes the stack, or logs and keeps it for `cleanup: 'keep'`; then removes the run's seed-dump folder (a failure only warns). Exported so both branches are testable. |
+| `@babystack/vitest/setup`                                                                                                                                       | module               | Vitest `setupFiles` entry (ESM only).                                                                                                                                   |
+| `defineConfig`                                                                                                                                                  | function (re-export) | From core.                                                                                                                                                              |
+| `BabystackConfig`, `ServiceConfig`, `MysqlService`, `BaselineConfig`, `TestPolicy`                                                                              | types (re-export)    | From core.                                                                                                                                                              |
+| `loadConfig`, `provisionStack`, `leaseEnv`, `resolveMysqlService`, `toProvisionSpec`, `toSeedSpec`, `buildEnvAllowlist`, `createMysqlAdapter`, `AdapterOptions` | re-exports           | From `@babystack/runtime`; advanced.                                                                                                                                    |
 
 The package is ESM-only and has a peer dependency on `vitest >=4`, the major CI tests. Full details:
 [API reference](https://github.com/babystack/babystack/blob/main/docs/guide/api-reference.md#4-babystackvitest).

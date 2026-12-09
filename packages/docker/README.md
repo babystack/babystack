@@ -27,7 +27,7 @@ package. You normally never import it directly; `@babystack/mysql` does.
 | `isAvailable()`                    | Runs `docker info`; returns a boolean and never throws (`docker` missing from `PATH` is just `false`).                                                                                                                                            |
 | `provision(options)`               | `docker run -d` with the owner label, an optional run label, extra labels and env, publishing the container port on an ephemeral `127.0.0.1` host port. Env values are passed **by name** (`-e NAME`), like `exec`. Returns `{ id, host, port }`. |
 | `hostPort(id, containerPort)`      | `docker port`; returns the loopback host and the mapped port.                                                                                                                                                                                     |
-| `find(labels)`                     | `docker ps -q` filtered by all given labels: the **running** containers that match. This is how a later command rediscovers a container.                                                                                                          |
+| `find(labels)`                     | `docker ps -q` filtered by all given labels: the **running** containers that match. This is how a later command rediscovers a container. A failed `docker ps` throws `DOCKER_UNAVAILABLE`.                                                        |
 | `inspectEnv(id)`                   | `docker inspect` of the container's env as a name-to-value map (used to recover a minted password that lives only in Docker).                                                                                                                     |
 | `exec(id, argv, { stdin?, env? })` | `docker exec`. Env values are forwarded **by name** (`-e NAME`), so a secret never appears in an argv.                                                                                                                                            |
 | `waitReady(id, probe, options?)`   | Retries an authenticated probe command inside the container until it exits 0 (not a bare port ping). Defaults: 30 000 ms timeout, 500 ms interval, measured with the injected `Clock`.                                                            |
@@ -168,13 +168,14 @@ to replace the allowlist.
 | `PROVISION_FAILED`   | `provision`             | `docker run failed: <stderr>` (for example an image that cannot be pulled).                                                                                                                |
 | `PROVISION_FAILED`   | `hostPort`, `provision` | `docker port failed: <stderr>`, or `could not parse host port from "<output>"`. `provision` disposes the container it just started before rethrowing.                                      |
 | `PROVISION_FAILED`   | `inspectEnv`            | `docker inspect failed for <id>: <stderr>`, or `docker inspect returned unparseable env for <id>` (the raw payload is deliberately kept out of the message because it holds the password). |
+| `DOCKER_UNAVAILABLE` | `find`                  | `docker ps failed: <stderr>`. A failure is never reported as an empty list, so it cannot be mistaken for "nothing running".                                                                |
 | `WAIT_READY_TIMEOUT` | `waitReady`             | `container <id> not ready after <timeoutMs>ms`.                                                                                                                                            |
 | `DISPOSE_FAILED`     | `dispose`               | `docker rm failed for <id>: <stderr>`. "No such container" is not an error.                                                                                                                |
 
-`isAvailable`, `find` and `gc` never throw on a Docker failure: they return `false`, an empty list and an
-empty list respectively. `NodeCommandRunner.run` rejects with a plain `Error` for an empty argv, and with the
-underlying spawn error (for example `ENOENT` when `docker` is not on `PATH`). The `DOCKER_UNAVAILABLE` code
-is raised one level up, by `@babystack/runtime`, using `isAvailable`.
+`isAvailable` and `gc` never throw on a Docker failure: they return `false` and an empty list. `find` throws
+`DOCKER_UNAVAILABLE` (above). `NodeCommandRunner.run` rejects with a plain `Error` for an empty argv, and with
+the underlying spawn error (for example `ENOENT` when `docker` is not on `PATH`). `@babystack/runtime` also
+raises `DOCKER_UNAVAILABLE` itself, before any work, when `isAvailable` is false.
 
 ## Design notes
 

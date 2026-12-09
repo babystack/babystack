@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -22,8 +22,9 @@ import type {
   Stack,
   TestPolicy,
 } from '@babystack/core'
-import { DockerBackend, NodeCommandRunner, SystemClock } from '@babystack/docker'
+import { DockerBackend, NodeCommandRunner, RUN_LABEL, SystemClock } from '@babystack/docker'
 import { MysqlAdapter } from '@babystack/mysql'
+import { newRunId, runCachePath, sweepStaleRunCaches, removeRunCacheDir } from './run-cache'
 
 /** How to tear down the stack at the end of a run (from `service.test.cleanup`; default `'destroy'`). */
 export type CleanupMode = NonNullable<TestPolicy['cleanup']>
@@ -156,28 +157,54 @@ export async function loadConfig(configPath?: string): Promise<BabystackConfig> 
 }
 
 /**
+ * True when a RUNNING container carries this run's label (the run is still alive, e.g. a watch-mode session
+ * that re-reads the dump). Fails safe: when Docker cannot answer, `find` throws and the sweep keeps the folder.
+ */
+async function isRunLive(runId: string): Promise<boolean> {
+  const docker = new DockerBackend({ runner: new NodeCommandRunner(), clock: new SystemClock() })
+  return (await docker.find({ [RUN_LABEL]: runId })).length > 0
+}
+
+/**
  * COLD PATH (globalSetup, once): resolve the config, then provision → waitReady → buildBaseline. Returns the
  * {@link Stack} plus how to tear it down — the caller provides `{instance, baseline}` to workers and
- * disposes (or keeps) it at teardown per {@link CleanupMode}.
+ * disposes (or keeps) it at teardown per {@link CleanupMode}, then calls `removeRunCache()` to delete this
+ * run's folder holding the plaintext seed dump. If provisioning fails, the folder is removed here before the
+ * error is rethrown.
  */
-export async function provisionStack(
-  config?: BabystackConfig,
-): Promise<{ stack: Stack; cleanup: CleanupMode }> {
+export async function provisionStack(config?: BabystackConfig): Promise<{
+  stack: Stack
+  cleanup: CleanupMode
+  removeRunCache: () => Promise<void>
+}> {
   const cfg = config ?? (await loadConfig())
   const { name, service } = resolveMysqlService(cfg)
   await ensureDockerAvailable()
-  const runId = `bs_${randomBytes(6).toString('hex')}`
+  await sweepStaleRunCaches({ nowMs: Date.now(), isRunLive })
+  const runId = newRunId()
   // Scope the baseline cache dir by runId (not just the container): the Vitest path rebuilds every run, so
   // two concurrent `vitest` invocations in one project (watch mode in two terminals; a focused run during a
   // full run) would otherwise race on the SAME `.babystack/cache/baselines/<svc>/dump.sql` and trip a
   // spurious BASELINE_CORRUPT. A per-run dir keeps them isolated.
-  const adapter = createMysqlAdapter({
-    runId,
-    cacheDir: resolve('.babystack/cache', 'runs', runId),
-    ...imageOption(service),
-  })
-  const stack = await createStack({ adapter }, toProvisionSpec(name, service), toSeedSpec(service))
-  return { stack, cleanup: service.test?.cleanup ?? 'destroy' }
+  const runCacheDir = runCachePath(runId)
+  await mkdir(runCacheDir, { recursive: true })
+  const removeRunCache = (): Promise<void> => removeRunCacheDir(runCacheDir)
+  try {
+    const adapter = createMysqlAdapter({
+      runId,
+      cacheDir: runCacheDir,
+      ...imageOption(service),
+    })
+    const stack = await createStack(
+      { adapter },
+      toProvisionSpec(name, service),
+      toSeedSpec(service),
+    )
+    return { stack, cleanup: service.test?.cleanup ?? 'destroy', removeRunCache }
+  } catch (error) {
+    await removeRunCache().catch(() => undefined)
+    throw error
+  }
 }
 
 /**
