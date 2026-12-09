@@ -13,11 +13,13 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push to a branch or pull request supersedes the run in progress; every push to main is checked in full.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10 # usually 1–2 minutes; a runner that dies mid-job should fail, not hang
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +52,7 @@ jobs:
   # GitHub sets CI=true, which un-skips the integration suites (see the packages' integration configs).
   integration:
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # usually 2–3 minutes, most of it pulling and booting MySQL
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
