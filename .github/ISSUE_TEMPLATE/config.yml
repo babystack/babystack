@@ -1,0 +1,10 @@
+# Force the structured forms above (no blank issues), and route the two things that don't belong in a
+# public issue tracker.
+blank_issues_enabled: false
+contact_links:
+  - name: Security report (private)
+    url: https://github.com/babystack/babystack/security/policy
+    about: Report a vulnerability privately — never open a public issue for it.
+  - name: Questions & ideas
+    url: https://github.com/babystack/babystack/discussions
+    about: Ask a question or float an idea in Discussions.
