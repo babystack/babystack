@@ -110,6 +110,7 @@ export interface EngineAdapter {
 
 export type BabystackErrorCode =
   | 'CONFIG_INVALID'
+  | 'CONFIG_NOT_FOUND'
   | 'DOCKER_UNAVAILABLE'
   | 'PROVISION_FAILED'
   | 'WAIT_READY_TIMEOUT'

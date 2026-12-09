@@ -132,6 +132,7 @@ describe('evaluateEnvironment — fails closed', () => {
         { type: 'branch_policy' },
       ],
       deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
+      can_admins_bypass: false,
     },
   }
 
@@ -240,6 +241,23 @@ describe('evaluateEnvironment — fails closed', () => {
       evaluateEnvironment({ ...ok, policies: [{ name: TAG_PATTERN, type: 'tag' }] }),
       [],
     )
+  })
+
+  test('refuses admin bypass, and a response that does not say', () => {
+    const withBypass = (value) => {
+      const body = { ...ok.body }
+      if (value === undefined) delete body.can_admins_bypass
+      else body.can_admins_bypass = value
+      return body
+    }
+    const [on] = evaluateEnvironment({ ...ok, body: withBypass(true) })
+    assert.match(
+      on,
+      /lets administrators bypass.*without the required reviewer's approval.*untick/s,
+    )
+    const [missing] = evaluateEnvironment({ ...ok, body: withBypass(undefined) })
+    assert.match(missing, /did not report `can_admins_bypass`/)
+    assert.deepEqual(evaluateEnvironment({ ...ok, body: withBypass(false) }), [])
   })
 
   test('refuses a custom policy whose list could not be read, rather than assuming', () => {
