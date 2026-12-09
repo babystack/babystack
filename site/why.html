@@ -7,7 +7,7 @@
     <title>Why babystack: compared with Testcontainers, Docker Compose and BEGIN/ROLLBACK</title>
     <meta
       name="description"
-      content="Why babystack: the only way to test against a real, isolated, seeded MySQL — in parallel, with zero test-code changes, and an agent-native reset loop. An honest comparison vs shared DBs, transaction rollback, SQLite, mocks, docker-compose, and raw Testcontainers, with a measured benchmark."
+      content="Why babystack: a way to test against a real, isolated, seeded MySQL — in parallel, with zero test-code changes, and an agent-native reset loop. An honest comparison vs shared DBs, transaction rollback, SQLite, mocks, docker-compose, and raw Testcontainers, with a measured benchmark."
     />
     <link rel="icon" type="image/png" href="assets/logo-light-160.png" />
     <script>
@@ -27,7 +27,7 @@
     />
     <meta
       property="og:description"
-      content="Why babystack: the only way to test against a real, isolated, seeded MySQL — in parallel, with zero test-code changes, and an agent-native reset loop. An honest comparison vs shared DBs, transaction rollback, SQLite, mocks, docker-compose, and raw Testcontainers, with a measured benchmark."
+      content="Why babystack: a way to test against a real, isolated, seeded MySQL — in parallel, with zero test-code changes, and an agent-native reset loop. An honest comparison vs shared DBs, transaction rollback, SQLite, mocks, docker-compose, and raw Testcontainers, with a measured benchmark."
     />
     <meta property="og:url" content="https://babystack.pages.dev/why" />
     <meta property="og:image" content="https://babystack.pages.dev/assets/og.png" />
@@ -44,7 +44,7 @@
     />
     <meta
       name="twitter:description"
-      content="Why babystack: the only way to test against a real, isolated, seeded MySQL — in parallel, with zero test-code changes, and an agent-native reset loop. An honest comparison vs shared DBs, transaction rollback, SQLite, mocks, docker-compose, and raw Testcontainers, with a measured benchmark."
+      content="Why babystack: a way to test against a real, isolated, seeded MySQL — in parallel, with zero test-code changes, and an agent-native reset loop. An honest comparison vs shared DBs, transaction rollback, SQLite, mocks, docker-compose, and raw Testcontainers, with a measured benchmark."
     />
     <meta name="twitter:image" content="https://babystack.pages.dev/assets/og.png" />
     <meta
@@ -383,17 +383,9 @@
             <div class="stat">
               <div class="num">~11.7<span class="unit">s</span></div>
               <p class="lbl">
-                <strong>Cold run, end-to-end.</strong> No cache: boot real MySQL, build the seeded
-                baseline, run all tests. Image already pulled.
-              </p>
-            </div>
-            <div class="stat">
-              <div class="num">~10.3<span class="unit">s</span></div>
-              <p class="lbl">
-                <strong>Warm run, <code class="chip chip-beige">baby wake</code> path.</strong>
-                Baseline restored from the cached dump — the build step is skipped. A plain Vitest
-                run rebuilds the baseline every time today, so this saving is for
-                <code class="chip chip-beige">baby wake</code>, not for the Vitest path.
+                <strong>A Vitest run, end-to-end.</strong> Boot real MySQL, build the seeded
+                baseline, run all tests. Image already pulled. Every Vitest run does this today;
+                reusing the baseline across Vitest runs is planned.
               </p>
             </div>
             <div class="stat">
@@ -416,10 +408,10 @@
               <strong>Method.</strong> <code class="chip chip-beige">examples/users-api</code> — 3
               files / 4 tests, Vitest 4 on forked workers, real
               <code class="chip chip-beige">mysql:8.4</code>. Measured on a MacBook via Colima
-              (2-CPU / 4&nbsp;GB VM), Docker 29.5, Node 24. The cache's win scales with your
-              migration + seed size — this example's seed is tiny, so the cache only saves ~1.4s
-              here; a real schema saves far more. Numbers are a snapshot, not a leaderboard —
-              reproduce them with <code class="chip chip-beige">pnpm --filter users-api test</code>.
+              (2-CPU / 4&nbsp;GB VM), Docker 29.5, Node 24. The baseline build grows with your
+              migration + seed size, and this example's seed is tiny. Numbers are a snapshot, not a
+              leaderboard — reproduce them with
+              <code class="chip chip-beige">pnpm --filter users-api test</code>.
             </p>
           </div>
         </div>
