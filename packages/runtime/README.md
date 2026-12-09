@@ -76,8 +76,11 @@ data and is a machine-local cache.
   like a different project (point `BABYSTACK_CONFIG` at the config to avoid that).
 - `baseline.json` holds `{ service, ref, checksum, createdAt, bytes, invalidation }`: enough to reload and
   integrity-check the baseline without re-running your seed. It holds no secrets.
-- Per-run directories are not removed by babystack; delete `.babystack/cache/runs/` when you want the space
-  back.
+- Per-run directories (`runs/<runId>`) hold the test path's plaintext seed dump. `provisionStack` returns the
+  directory as `runCacheDir`; the caller removes it with `removeRunCache` when the run ends (the Vitest
+  `globalSetup` does). `provisionStack` removes it itself if provisioning fails, and at its start it removes
+  run directories untouched for 24 hours (left by killed runs) with `sweepStaleRunCaches`; a younger
+  directory may belong to a concurrent run and is never touched.
 - **Docker labels are the source of truth for a running stack, and there is no state file.** The session
   path stamps `babystack=1` and `babystack.project=<projectId>` on its container and rediscovers it with
   `docker ps` filtered by those labels. The test-run path stamps `babystack.run=<runId>`.
@@ -112,13 +115,14 @@ Status: **implemented**.
 **1. Programmatic cold path (what the Vitest `globalSetup` does).**
 
 ```ts
-import { provisionStack, leaseEnv } from '@babystack/runtime'
+import { provisionStack, leaseEnv, removeRunCache } from '@babystack/runtime'
 
-const { stack, cleanup } = await provisionStack() // loads ./babystack.config.ts, or $BABYSTACK_CONFIG
+const { stack, cleanup, runCacheDir } = await provisionStack() // loads ./babystack.config.ts, or $BABYSTACK_CONFIG
 // hand { instance, baseline } to a worker, which then does:
 const env = await leaseEnv(stack.instance, stack.baseline, '1') // fresh database for key "1"
 console.log(env.DATABASE_URL)
 if (cleanup !== 'keep') await stack.dispose()
+await removeRunCache(runCacheDir) // the seed dump has no use after the run
 ```
 
 **2. Session path (what the CLI does).**
@@ -148,7 +152,7 @@ The complete table is in the
 Summary:
 
 - Config: `loadConfig`, `resolveMysqlService`, `toProvisionSpec`, `toSeedSpec`, `buildEnvAllowlist`.
-- Test-run path: `provisionStack`, `leaseEnv`, `createMysqlAdapter`.
+- Test-run path: `provisionStack`, `leaseEnv`, `createMysqlAdapter`, `removeRunCache`, `sweepStaleRunCaches`.
 - Session path: `wake`, `wakeWith`, `findRunning`, `sleep`, `ensureEnv`, `projectId`.
 - Reuse: `resolveInvalidation`, `shouldReuseBaseline`, `cacheDisabled`.
 - Types: `AdapterOptions`, `WakeOptions`, `WokenStack`, `CleanupMode`, `SessionEngine`, `WakeDeps`.

@@ -74,9 +74,11 @@ across the process boundary. The password travels inside the instance; it is nev
 
 - **Baseline cache:** `.babystack/cache/runs/<runId>/baselines/<service>/dump.sql` under the directory you run
   Vitest from, a plaintext SQL dump of your seeded data. Each run gets its own directory, so two Vitest
-  runs in one project (watch mode in two terminals, say) cannot corrupt each other's baseline. babystack
-  does not delete these directories; remove `.babystack/cache/runs/` to reclaim space. **Add `.babystack/`
-  to your `.gitignore`.**
+  runs in one project (watch mode in two terminals, say) cannot corrupt each other's baseline. The
+  directory is removed when the run ends, whether the container is destroyed or kept. A directory left by an
+  interrupted run (the process was killed before teardown) is removed at the start of a later run once it is
+  a day old; younger directories are never touched, since another run may own them. **Add `.babystack/` to
+  your `.gitignore`.**
 - **Container:** found by Docker labels (`babystack=1`, `babystack.run=<runId>`); there is no state file.
   It is removed at teardown.
 - **Databases:** inside the container only, named `babystack_<service>_w<VITEST_POOL_ID>`.

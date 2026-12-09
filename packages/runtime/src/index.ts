@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
   BabystackError,
@@ -142,29 +142,100 @@ export async function loadConfig(configPath?: string): Promise<BabystackConfig> 
   return defineConfig(mod.default)
 }
 
+/** Where each test run's baseline dump lives: one folder per run, under the directory Vitest runs from. */
+function runsRoot(): string {
+  return resolve('.babystack/cache', 'runs')
+}
+
+/** A run folder untouched for this long was left by a killed run (a live run finishes far sooner). */
+export const RUN_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Remove one run's cache folder (the plaintext seed dump inside it). Refuses any path that is not a direct
+ * child of the runs root, so a bad run id can never delete anything else.
+ */
+export async function removeRunCache(
+  runCacheDir: string,
+  root: string = runsRoot(),
+): Promise<void> {
+  const rel = relative(resolve(root), resolve(runCacheDir))
+  if (
+    rel === '' ||
+    rel.startsWith('..') ||
+    isAbsolute(rel) ||
+    rel.includes('/') ||
+    rel.includes('\\')
+  ) {
+    throw new BabystackError(
+      'CONFIG_INVALID',
+      `Refusing to remove ${runCacheDir}: it is not a run folder directly inside ${root}.`,
+    )
+  }
+  await rm(resolve(runCacheDir), { recursive: true, force: true })
+}
+
+/**
+ * Remove run folders whose last change is older than {@link RUN_CACHE_MAX_AGE_MS}, left behind by runs that
+ * were killed before teardown. Younger folders (a concurrent run may own them) and anything that is not a
+ * directory are left alone. Best effort: a missing runs folder or a failed removal never fails the caller.
+ */
+export async function sweepStaleRunCaches(nowMs: number, root: string = runsRoot()): Promise<void> {
+  let names: string[]
+  try {
+    names = await readdir(root)
+  } catch {
+    return
+  }
+  for (const name of names) {
+    const dir = join(root, name)
+    try {
+      const info = await stat(dir)
+      if (info.isDirectory() && nowMs - info.mtimeMs > RUN_CACHE_MAX_AGE_MS) {
+        await removeRunCache(dir, root)
+      }
+    } catch {
+      // best effort: leave it for the next sweep
+    }
+  }
+}
+
 /**
  * COLD PATH (globalSetup, once): resolve the config, then provision → waitReady → buildBaseline. Returns the
  * {@link Stack} plus how to tear it down — the caller provides `{instance, baseline}` to workers and
- * disposes (or keeps) it at teardown per {@link CleanupMode}.
+ * disposes (or keeps) it at teardown per {@link CleanupMode}. `runCacheDir` is this run's folder holding the
+ * plaintext seed dump; the caller removes it with {@link removeRunCache} when the run ends. If provisioning
+ * fails, the folder is removed here before the error is rethrown.
  */
 export async function provisionStack(
   config?: BabystackConfig,
-): Promise<{ stack: Stack; cleanup: CleanupMode }> {
+): Promise<{ stack: Stack; cleanup: CleanupMode; runCacheDir: string }> {
   const cfg = config ?? (await loadConfig())
   const { name, service } = resolveMysqlService(cfg)
   await ensureDockerAvailable()
+  await sweepStaleRunCaches(Date.now())
   const runId = `bs_${randomBytes(6).toString('hex')}`
   // Scope the baseline cache dir by runId (not just the container): the Vitest path rebuilds every run, so
   // two concurrent `vitest` invocations in one project (watch mode in two terminals; a focused run during a
   // full run) would otherwise race on the SAME `.babystack/cache/baselines/<svc>/dump.sql` and trip a
   // spurious BASELINE_CORRUPT. A per-run dir keeps them isolated.
-  const adapter = createMysqlAdapter({
-    runId,
-    cacheDir: resolve('.babystack/cache', 'runs', runId),
-    ...imageOption(service),
-  })
-  const stack = await createStack({ adapter }, toProvisionSpec(name, service), toSeedSpec(service))
-  return { stack, cleanup: service.test?.cleanup ?? 'destroy' }
+  const runCacheDir = join(runsRoot(), runId)
+  await mkdir(runCacheDir, { recursive: true })
+  try {
+    const adapter = createMysqlAdapter({
+      runId,
+      cacheDir: runCacheDir,
+      ...imageOption(service),
+    })
+    const stack = await createStack(
+      { adapter },
+      toProvisionSpec(name, service),
+      toSeedSpec(service),
+    )
+    return { stack, cleanup: service.test?.cleanup ?? 'destroy', runCacheDir }
+  } catch (error) {
+    await removeRunCache(runCacheDir).catch(() => undefined)
+    throw error
+  }
 }
 
 /**

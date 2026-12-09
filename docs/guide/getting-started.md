@@ -218,7 +218,7 @@ vitest globalSetup (once, main process)
   → read babystack.config.ts + check Docker is reachable (typed DOCKER_UNAVAILABLE if not)
   → provision ONE real mysql:8.4 in Docker on an ephemeral loopback port   [~1–5s boot; the FIRST-EVER run also pulls the image, ~30–90s once]
   → build the seeded baseline ONCE: run your migrate + seed, then mysqldump
-      → cache the dump under .babystack/cache/ (atomic write + sha256)      [rebuilt each run today]
+      → cache the dump under .babystack/cache/runs/<runId>/ (atomic write + sha256)  [rebuilt each run today; removed when the run ends]
   → hand the container coordinates to the workers
 vitest forks N workers → each, in setupFiles:
   → CREATE DATABASE babystack_<svc>_w<POOL_ID>, load the cached dump into it
@@ -401,7 +401,8 @@ Deliberately narrow: this release focuses on the MySQL + Vitest path. Not yet su
   baseline every run (always fresh, never stale — reusing the baseline across Vitest runs is planned along with warm-pool speed work).
 - **Per-file (not per-test) reset.** `truncate` is not supported.
 - **You must gitignore `.babystack/` yourself** (no `baby init` to do it). The cached `dump.sql` contains
-  your full seed data in plaintext — don't commit it.
+  your full seed data in plaintext — don't commit it. A Vitest run removes its own dump when it ends, and
+  removes dumps left by interrupted runs once they are a day old.
 - **Fidelity caveats.** It's a real `mysql:8.4`, but a fresh single host connected as **root** (not prod
   grants — can mask permission bugs), with no replication, and possibly a different version/`sql_mode`/
   collation than prod. Pin `image` (and later a `my.cnf`) to match production. babystack also tests against

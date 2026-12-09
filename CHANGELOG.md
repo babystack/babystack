@@ -8,6 +8,13 @@ All notable changes to babystack are recorded here, in the
 ### Changed
 
 - Releases are now published from a pushed version tag, with npm provenance.
+- **@babystack/runtime:** `provisionStack` also returns `runCacheDir`, the folder holding the run's seed dump, and
+  the package exports `removeRunCache` and `sweepStaleRunCaches`.
+
+### Fixed
+
+- **@babystack/vitest:** each run's seed dump under `.babystack/cache/runs/` is removed when the run ends, and
+  folders left by interrupted runs are removed at a later run once they are a day old.
 
 ## [0.1.0] — 2026-07-21
 
