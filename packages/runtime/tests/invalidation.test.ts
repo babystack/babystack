@@ -90,6 +90,15 @@ describe('resolveInvalidation', () => {
     await rm(dir, { recursive: true, force: true })
   })
 
+  it('throws CONFIG_INVALID, not a weakened hash, when the config file exists but cannot be read', async () => {
+    await scaffold()
+    await rm(configPath())
+    await mkdir(configPath()) // a directory where the file should be: readFile fails with EISDIR
+    const error = await resolveInvalidation(service(), configPath()).catch((e: unknown) => e)
+    expect(error).toMatchObject({ code: 'CONFIG_INVALID' })
+    expect((error as Error).message).toContain(configPath())
+  })
+
   it('is stable for identical inputs', async () => {
     await scaffold()
     expect(await resolveInvalidation(service(), configPath())).toBe(

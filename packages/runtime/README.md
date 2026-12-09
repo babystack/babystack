@@ -111,6 +111,12 @@ provisions a fresh one (current image, new baseline, no leftover per-key databas
 therefore the `baby home` URL, can change: re-run `baby home` after an input change. `findRunning` reports
 `stale: true` when the inputs changed since the baseline was built, and `home` / `reset` show a warning.
 
+The baseline sidecar (`.babystack/cache/projects/<id>/baselines/<service>/baseline.json`) is validated when
+read, not trusted: it must be valid JSON with every field of a `Baseline` in the right type, a
+`sha256:<hex>` checksum, and a `ref` inside the project cache folder. A sidecar that fails any of these is
+`BASELINE_CORRUPT`: `wake` treats it like a changed input (disposes the container and rebuilds), while
+`findRunning` throws it, so `home` / `reset` report the corruption instead of "nothing is awake".
+
 ## Worked examples
 
 Status: **implemented**.
@@ -156,8 +162,8 @@ Summary:
 
 - Config: `loadConfig`, `resolveMysqlService`, `toProvisionSpec`, `toSeedSpec`, `buildEnvAllowlist`.
 - Test-run path: `provisionStack`, `leaseEnv`, `createMysqlAdapter`.
-- Session path: `wake`, `wakeWith`, `findRunning`, `sleep`, `ensureEnv`, `projectId`.
-- Reuse: `resolveInvalidation`, `shouldReuseBaseline`, `cacheDisabled`.
+- Session path: `wake`, `wakeWith`, `findRunning`, `findRunningWith`, `sleep`, `ensureEnv`, `projectId`.
+- Reuse: `resolveInvalidation`, `shouldReuseBaseline`, `cacheDisabled`, `readBaselineSidecar`.
 - Types: `AdapterOptions`, `WakeOptions`, `WokenStack`, `CleanupMode`, `SessionEngine`, `WakeDeps`.
 
 `buildEnvAllowlist` is the credential boundary for seed commands: only `PATH`, `HOME`, `LANG`, `LC_ALL`
@@ -182,6 +188,8 @@ its README.)
 | `CONFIG_INVALID`                                                                                                        | `loadConfig`                                     | `<absolute path> must default-export defineConfig({ ... }).` Also any `defineConfig` error, because `loadConfig` re-runs the same checks.                                                                                |
 | `CONFIG_INVALID`                                                                                                        | `resolveMysqlService` (every entry point)        | `Exactly one service is supported; got N.` when there are zero or several services.                                                                                                                                      |
 | `CONFIG_INVALID`                                                                                                        | `resolveMysqlService`                            | `Only the 'mysql' engine is supported; service "<name>" is '<engine>'.`                                                                                                                                                  |
+| `CONFIG_INVALID`                                                                                                        | `resolveInvalidation` (`wake`, `findRunning`)    | `cannot read the config file <path> to compute the baseline invalidation hash: <reason>.` The file exists but cannot be read. A missing file is not an error: a config passed in code hashes the service itself.         |
+| `BASELINE_CORRUPT`                                                                                                      | `findRunning`, `readBaselineSidecar`             | `baseline sidecar <path> is unusable (<why>) — run "baby wake --rebuild" to rebuild it.` `wake` rebuilds instead of throwing.                                                                                            |
 | `DOCKER_UNAVAILABLE`                                                                                                    | `provisionStack`, `wake`, `findRunning`, `sleep` | ``Docker engine is not reachable — is it running? Check with `docker info`.``                                                                                                                                            |
 | `PROVISION_FAILED`, `WAIT_READY_TIMEOUT`, `BASELINE_BUILD_FAILED`, `BASELINE_CORRUPT`, `LEASE_FAILED`, `DISPOSE_FAILED` | passed through from the adapter                  | See [`@babystack/mysql`](https://github.com/babystack/babystack/blob/main/packages/mysql/README.md#errors) and [`@babystack/docker`](https://github.com/babystack/babystack/blob/main/packages/docker/README.md#errors). |
 

@@ -8,6 +8,7 @@ All notable changes to babystack are recorded here, in the
 ### Added
 
 - **@babystack/core:** the error code `CONFIG_NOT_FOUND`.
+- **@babystack/core:** `isBabystackError(value)`, a brand check that works when two copies of core are installed, where `instanceof` fails, and never throws.
 - **@babystack/runtime:** a missing config file is reported as `CONFIG_NOT_FOUND`, naming the path it looked for, instead of a raw import error.
 
 ### Changed
@@ -19,8 +20,15 @@ All notable changes to babystack are recorded here, in the
   earlier major was ever tested). Projects on Vitest 2 or 3 stay on 0.1.x.
 - **@babystack/runtime:** `provisionStack` also returns `removeRunCache()`, which deletes the run's seed-dump folder.
 
+### Removed
+
+- **@babystack/core:** the error codes `ENV_READ_TOO_EARLY` and `NOT_IMPLEMENTED`, which nothing ever threw.
+
 ### Fixed
 
+- **@babystack/runtime:** a corrupt or tampered baseline sidecar (invalid JSON, a missing or mistyped field, or a `ref` outside the cache folder) is reported as `BASELINE_CORRUPT`, and `baby wake` rebuilds it instead of trusting it; `baby home` and `baby reset` report the error instead of "nothing is awake".
+- **@babystack/runtime:** a config file that exists but cannot be read fails with `CONFIG_INVALID` instead of silently hashing the service in its place, which could have kept a stale baseline after the file changed.
+- **@babystack/docker:** `gc` throws `DOCKER_UNAVAILABLE` when `docker ps` fails and one `DISPOSE_FAILED` naming the containers it could not remove (after trying all), instead of returning an empty list or ignoring failed removals.
 - **@babystack/vitest:** each run's seed dump under `.babystack/cache/runs/` is removed when the run ends, and
   folders left by interrupted runs are removed by a later run once they are a day old and their container is gone.
 - **@babystack/docker:** `DockerBackend.find` throws `DOCKER_UNAVAILABLE` when `docker ps` fails instead of

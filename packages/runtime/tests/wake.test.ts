@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Baseline, Instance, MysqlService } from '@babystack/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { type SessionEngine, wakeWith } from '../src/index'
+import { type SessionEngine, findRunningWith, wakeWith } from '../src/index'
 
 // wakeWith is the wake ORCHESTRATION over an injected engine — the branch matrix (reuse · rebuild-on-mismatch
 // · dispose-unready-and-reprovision · fresh · dispose-on-partial-init) with NO Docker. A fake SessionEngine
@@ -47,6 +47,15 @@ class FakeEngine implements SessionEngine {
   dispose = vi.fn(async (_instance: Instance) => {})
 }
 
+/** A baseline that passes sidecar validation: sha256:<64 hex> checksum, `ref` inside the cache folder. */
+const sidecarBaseline = (cacheDir: string, over: Partial<Baseline> = {}): Baseline => ({
+  service: 'db',
+  ref: join(cacheDir, 'baselines', 'db', 'dump.sql'),
+  checksum: `sha256:${'a'.repeat(64)}`,
+  createdAt: '2020-01-01T00:00:00.000Z',
+  ...over,
+})
+
 // The on-disk sidecar contract wakeWith reuses — mirror it here to seed the "already running" branch.
 async function seedSidecar(cacheDir: string, name: string, baseline: Baseline): Promise<void> {
   const dir = join(cacheDir, 'baselines', name)
@@ -86,7 +95,7 @@ describe('wakeWith', () => {
   it('reuses the running container when the cached baseline hash matches', async () => {
     const engine = new FakeEngine()
     engine.running = inst('running')
-    await seedSidecar(cacheDir, 'db', { ...builtBaseline(), invalidation: 'h1' })
+    await seedSidecar(cacheDir, 'db', { ...sidecarBaseline(cacheDir), invalidation: 'h1' })
     const result = await wakeWith(deps(engine, 'h1'))
     expect(result).toMatchObject({ alreadyRunning: true, instance: { id: 'running' } })
     expect(engine.provision).not.toHaveBeenCalled()
@@ -97,7 +106,7 @@ describe('wakeWith', () => {
   it('disposes + re-provisions when the inputs changed (hash mismatch)', async () => {
     const engine = new FakeEngine()
     engine.running = inst('running')
-    await seedSidecar(cacheDir, 'db', { ...builtBaseline(), invalidation: 'OLD' })
+    await seedSidecar(cacheDir, 'db', { ...sidecarBaseline(cacheDir), invalidation: 'OLD' })
     const result = await wakeWith(deps(engine, 'NEW'))
     expect(engine.dispose).toHaveBeenCalledWith(expect.objectContaining({ id: 'running' }))
     expect(engine.provision).toHaveBeenCalledOnce()
@@ -109,7 +118,7 @@ describe('wakeWith', () => {
     const engine = new FakeEngine()
     engine.running = inst('wedged')
     engine.readyThrows = true // waitReady rejects for the discovered container, succeeds for the fresh one
-    await seedSidecar(cacheDir, 'db', { ...builtBaseline(), invalidation: 'h1' }) // even a MATCHING sidecar
+    await seedSidecar(cacheDir, 'db', { ...sidecarBaseline(cacheDir), invalidation: 'h1' }) // even a MATCHING sidecar
     const result = await wakeWith(deps(engine, 'h1'))
     // The wedged container must be disposed, not reused, and a fresh one provisioned — never a WAIT_READY throw.
     expect(engine.dispose).toHaveBeenCalledWith(expect.objectContaining({ id: 'wedged' }))
@@ -122,5 +131,58 @@ describe('wakeWith', () => {
     engine.buildThrows = true
     await expect(wakeWith(deps(engine, 'h1'))).rejects.toThrow(/buildBaseline failed/)
     expect(engine.dispose).toHaveBeenCalledWith(expect.objectContaining({ id: 'fresh' }))
+  })
+
+  it('disposes and rebuilds, never serving the sidecar, when it is corrupt', async () => {
+    const engine = new FakeEngine()
+    engine.running = inst('running')
+    const dir = join(cacheDir, 'baselines', 'db')
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, 'baseline.json'), '{ not json', 'utf8')
+    const result = await wakeWith(deps(engine, 'h1'))
+    expect(engine.dispose).toHaveBeenCalledWith(expect.objectContaining({ id: 'running' }))
+    expect(engine.provision).toHaveBeenCalledOnce()
+    expect(result).toMatchObject({ alreadyRunning: false, instance: { id: 'fresh' } })
+  })
+
+  it('disposes and rebuilds when the sidecar `ref` points outside the cache folder', async () => {
+    const engine = new FakeEngine()
+    engine.running = inst('running')
+    await seedSidecar(cacheDir, 'db', {
+      ...sidecarBaseline(cacheDir, { ref: '/etc/passwd' }),
+      invalidation: 'h1',
+    })
+    const result = await wakeWith(deps(engine, 'h1'))
+    expect(result.alreadyRunning).toBe(false)
+    expect(engine.buildBaseline).toHaveBeenCalledOnce()
+  })
+})
+
+describe('findRunningWith', () => {
+  let cacheDir: string
+  const service: MysqlService = { engine: 'mysql' }
+  const deps = (engine: SessionEngine) => ({ adapter: engine, name: 'db', service, cacheDir })
+
+  beforeEach(async () => {
+    cacheDir = await mkdtemp(join(tmpdir(), 'bs-find-'))
+  })
+  afterEach(async () => {
+    await rm(cacheDir, { recursive: true, force: true })
+  })
+
+  it('surfaces BASELINE_CORRUPT for a corrupt sidecar instead of reporting nothing is awake', async () => {
+    const engine = new FakeEngine()
+    engine.running = inst('running')
+    const dir = join(cacheDir, 'baselines', 'db')
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, 'baseline.json'), '{ not json', 'utf8')
+    await expect(findRunningWith(deps(engine))).rejects.toMatchObject({
+      code: 'BASELINE_CORRUPT',
+      message: expect.stringContaining(join(dir, 'baseline.json')),
+    })
+  })
+
+  it('reports nothing awake when no container is running', async () => {
+    expect(await findRunningWith(deps(new FakeEngine()))).toBeUndefined()
   })
 })

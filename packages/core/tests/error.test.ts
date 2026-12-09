@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BabystackError } from '../src/index'
+import { BabystackError, isBabystackError } from '../src/index'
 
 describe('BabystackError', () => {
   it('TYPED: carries a code + name + message and is an Error/BabystackError', () => {
@@ -15,5 +15,37 @@ describe('BabystackError', () => {
     const cause = new Error('root')
     const err = new BabystackError('BASELINE_BUILD_FAILED', 'wrap', { cause })
     expect(err.cause).toBe(cause)
+  })
+})
+
+describe('isBabystackError', () => {
+  it('is true for a BabystackError', () => {
+    expect(isBabystackError(new BabystackError('LEASE_FAILED', 'x'))).toBe(true)
+  })
+
+  it('is true for an error built by a second copy of core (a brand, not instanceof)', () => {
+    const otherCopy = Object.assign(new Error('x'), {
+      code: 'LEASE_FAILED',
+      [Symbol.for('babystack.error')]: true,
+    })
+    expect(otherCopy).not.toBeInstanceOf(BabystackError)
+    expect(isBabystackError(otherCopy)).toBe(true)
+  })
+
+  it.each([
+    ['a plain Error', new Error('x')],
+    ['an error with a code but no brand', Object.assign(new Error('x'), { code: 'LEASE_FAILED' })],
+    ['null', null],
+    ['undefined', undefined],
+    ['a number', 42],
+    ['a string', 'BabystackError'],
+  ])('is false for %s', (_label, value) => {
+    expect(isBabystackError(value)).toBe(false)
+  })
+
+  it('is false, and does not throw, for a revoked Proxy', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {})
+    revoke()
+    expect(isBabystackError(proxy)).toBe(false)
   })
 })

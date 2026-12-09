@@ -231,13 +231,20 @@ describe('DockerBackend.gc', () => {
   it('reaps every babystack-labeled container', async () => {
     const { runner, backend } = make(handler)
     expect(await backend.gc()).toEqual(['id1', 'id2', 'id3'])
-    expect(runner.calls.at(-1)?.argv).toEqual(['docker', 'rm', '-f', '-v', 'id1', 'id2', 'id3'])
+    expect(runner.calls.filter((c) => c.argv[1] === 'rm').map((c) => c.argv)).toEqual([
+      ['docker', 'rm', '-f', '-v', 'id1'],
+      ['docker', 'rm', '-f', '-v', 'id2'],
+      ['docker', 'rm', '-f', '-v', 'id3'],
+    ])
   })
 
   it('spares the current run when exceptRunId is given', async () => {
     const { runner, backend } = make(handler)
     expect(await backend.gc({ exceptRunId: 'r1' })).toEqual(['id1', 'id3'])
-    expect(runner.calls.at(-1)?.argv).toEqual(['docker', 'rm', '-f', '-v', 'id1', 'id3'])
+    expect(runner.calls.filter((c) => c.argv[1] === 'rm').map((c) => c.argv)).toEqual([
+      ['docker', 'rm', '-f', '-v', 'id1'],
+      ['docker', 'rm', '-f', '-v', 'id3'],
+    ])
   })
 
   // Safety invariants — a reaper that could ever touch a NON-babystack container, or issue a blind `rm`
@@ -255,13 +262,51 @@ describe('DockerBackend.gc', () => {
     expect(runner.calls.some((c) => c.argv.includes('rm'))).toBe(false)
   })
 
-  it('reaps nothing (never a blind `rm`) when the owner-label query itself fails', async () => {
+  it('throws DOCKER_UNAVAILABLE, and never runs `rm`, when the owner-label query fails', async () => {
     const { runner, backend } = make((argv) =>
       argv[1] === 'ps'
         ? { code: 1, stdout: '', stderr: 'daemon down' }
         : { code: 0, stdout: '', stderr: '' },
     )
-    expect(await backend.gc()).toEqual([])
+    await expect(backend.gc()).rejects.toMatchObject({
+      code: 'DOCKER_UNAVAILABLE',
+      message: expect.stringContaining('daemon down'),
+    })
     expect(runner.calls.some((c) => c.argv.includes('rm'))).toBe(false)
+  })
+
+  it('throws DOCKER_UNAVAILABLE, and removes nothing, when the spare-run lookup fails', async () => {
+    const { runner, backend } = make((argv) =>
+      argv.some((a) => a.startsWith('label=babystack.run='))
+        ? { code: 1, stdout: '', stderr: 'daemon down' }
+        : handler(argv),
+    )
+    await expect(backend.gc({ exceptRunId: 'r1' })).rejects.toMatchObject({
+      code: 'DOCKER_UNAVAILABLE',
+    })
+    expect(runner.calls.some((c) => c.argv.includes('rm'))).toBe(false)
+  })
+
+  it('removes the other containers and throws one DISPOSE_FAILED naming the one that failed', async () => {
+    const { runner, backend } = make((argv) =>
+      argv[1] === 'rm' && argv.includes('id2')
+        ? { code: 1, stdout: '', stderr: 'removal in progress' }
+        : handler(argv),
+    )
+    await expect(backend.gc()).rejects.toMatchObject({
+      code: 'DISPOSE_FAILED',
+      message: expect.stringContaining('id2'),
+    })
+    const removedIds = runner.calls.filter((c) => c.argv[1] === 'rm').map((c) => c.argv.at(-1))
+    expect(removedIds).toEqual(['id1', 'id2', 'id3']) // every id was tried
+  })
+
+  it('counts a container that is already gone as removed', async () => {
+    const { backend } = make((argv) =>
+      argv[1] === 'rm' && argv.includes('id2')
+        ? { code: 1, stdout: '', stderr: 'Error: No such container: id2' }
+        : handler(argv),
+    )
+    expect(await backend.gc()).toEqual(['id1', 'id2', 'id3'])
   })
 })
