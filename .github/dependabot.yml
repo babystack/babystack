@@ -1,21 +1,47 @@
+# Keep dependencies current with as little noise as possible: monthly, grouped, after a cooldown, majors on their
+# own.
+#
+# - Minor and patch version updates batch into one pull request per ecosystem per month.
+# - A major version update never rides in a group: it arrives in a pull request of its own, for one dependency, so
+#   the title names it and it is reviewed on purpose. (A grouped pull request is meant to be a routine merge.)
+# - Security updates, raised when an advisory hits something already in the lockfile, are grouped as well: one pull
+#   request per ecosystem instead of one per advisory. A rare major security fix is grouped with them; read the title.
+# - The 7-day cooldown matches pnpm's `minimumReleaseAge` (pnpm-workspace.yaml), so Dependabot does not propose a
+#   version pnpm would refuse to install. The cooldown applies to version updates only. A security update for a
+#   version younger than 7 days fails its install: exempt that exact version with `minimumReleaseAgeExclude` in
+#   pnpm-workspace.yaml rather than waiting the window out.
+# - Dependabot edits the pnpm catalog in pnpm-workspace.yaml directly, so catalog-managed tools need no ignore list.
+# - Security pull requests have GitHub's own fixed limit of 10 open; `open-pull-requests-limit` covers version updates.
 version: 2
 updates:
-  # npm deps — monthly + grouped (weekly is too noisy)
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
     groups:
-      npm-all:
+      npm-dependencies:
+        applies-to: version-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
         patterns: ['*']
 
-  # GitHub Actions — monthly + grouped
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
     groups:
-      actions-all:
+      github-actions:
+        applies-to: version-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      github-actions-security:
+        applies-to: security-updates
         patterns: ['*']
