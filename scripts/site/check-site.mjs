@@ -10,12 +10,12 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const ORIGIN = 'https://babystack.pages.dev'
-const OG_IMAGE_PATH = '/assets/og.png'
+const OG_IMAGE_URL = `${ORIGIN}/assets/og.png`
 const BANNERS = [
   { file: 'site/assets/og.png', width: 1200, height: 630 },
   { file: 'assets/social-preview.png', width: 1280, height: 640 },
 ]
-const REQUIRED_OG = [
+const OG_KEYS = [
   'og:type',
   'og:site_name',
   'og:title',
@@ -26,17 +26,28 @@ const REQUIRED_OG = [
   'og:image:height',
   'og:image:alt',
 ]
-const REQUIRED_TWITTER = [
+const TWITTER_KEYS = [
   'twitter:card',
   'twitter:title',
   'twitter:description',
   'twitter:image',
   'twitter:image:alt',
 ]
+// Elements that carry a link or a source in their href or src attribute.
+const LINK_ELEMENTS = ['a', 'link', 'img', 'script', 'source']
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 const IEND_CHUNK = Buffer.from([0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82])
 
-// ── html reading ────────────────────────────────────────────────────────────────────────────────
+// ── small helpers ───────────────────────────────────────────────────────────────────────────────
+
+function pushTo(map, key, value) {
+  map.set(key, [...(map.get(key) ?? []), value])
+}
+
+const stripHtmlComments = (html) => html.replace(/<!--[\s\S]*?-->/g, '')
+const stripCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '))
+const normalize = (text) => text.replace(/\s+/g, ' ').trim()
+const readHtml = (path) => stripHtmlComments(readFileSync(path, 'utf8'))
 
 // One tag, tolerant of `>` inside quoted values and of line breaks anywhere (Prettier wraps long tags).
 const tagPattern = (name) => new RegExp(`<${name}\\b((?:[^>"']|"[^"]*"|'[^']*')*)>`, 'gi')
@@ -53,8 +64,28 @@ function tags(html, name) {
   return [...html.matchAll(tagPattern(name))].map((m) => attributes(m[1]))
 }
 
-function normalize(text) {
-  return text.replace(/\s+/g, ' ').trim()
+const pageTitles = (html) =>
+  [...html.matchAll(/<title>([\s\S]*?)<\/title>/gi)].map((m) => normalize(m[1]))
+
+const pageDescriptions = (html) =>
+  tags(html, 'meta')
+    .filter((m) => m.name === 'description')
+    .map((m) => (m.content ?? '').trim())
+
+const pageUrl = (name) => `${ORIGIN}/${name === 'index' ? '' : name}`
+
+/** The shared state of one run: where the site is, what has been found, and a read-once PNG cache. */
+function createRun(root) {
+  const pngs = new Map()
+  return {
+    root,
+    siteDir: join(root, 'site'),
+    problems: [],
+    png(path) {
+      if (!pngs.has(path)) pngs.set(path, readPng(readFileSync(path)))
+      return pngs.get(path)
+    },
+  }
 }
 
 // ── png reading ─────────────────────────────────────────────────────────────────────────────────
@@ -80,236 +111,254 @@ function readPng(bytes) {
 
 // ── links ───────────────────────────────────────────────────────────────────────────────────────
 
-// Maps a link on a page to a file under site/, or null when it is not a local link. Extensionless links such as
+// The files a link on a page may resolve to, or null when it is not a local link. Extensionless links such as
 // /docs are served from docs.html, and / from index.html.
-function localTarget(siteDir, href) {
+function localCandidates(siteDir, href) {
   let path = href
   if (path.startsWith(ORIGIN)) path = path.slice(ORIGIN.length) || '/'
   else if (/^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith('//')) return null
   path = path.replace(/[?#].*$/, '')
   if (path === '') return null
   const rel = path.startsWith('/') ? path.slice(1) : path
-  const candidates = rel === '' || rel.endsWith('/') ? [`${rel}index.html`] : [rel, `${rel}.html`]
-  return { candidates: candidates.map((c) => join(siteDir, c)), shown: href }
+  const names = rel === '' || rel.endsWith('/') ? [`${rel}index.html`] : [rel, `${rel}.html`]
+  return names.map((n) => join(siteDir, n))
 }
 
-function checkLinks(siteDir, page, html, problems) {
-  for (const m of html.matchAll(/\b(?:href|src)\s*=\s*"([^"]*)"/g)) {
-    const target = localTarget(siteDir, m[1].trim())
-    if (target && !target.candidates.some((c) => existsSync(c))) {
-      problems.push(`${page}: broken internal link ${target.shown}`)
+function checkLinks(run, page, html) {
+  for (const element of LINK_ELEMENTS) {
+    for (const attrs of tags(html, element)) {
+      for (const href of [attrs.href, attrs.src]) {
+        if (href === undefined) continue
+        const candidates = localCandidates(run.siteDir, href.trim())
+        if (candidates && !candidates.some((c) => existsSync(c))) {
+          run.problems.push(`${page}: broken internal link ${href.trim()}`)
+        }
+      }
     }
   }
+}
+
+// ── preview tags ────────────────────────────────────────────────────────────────────────────────
+
+// Every og: and twitter: meta tag, as a Map from key to the (trimmed) contents found. Reports a tag written with
+// the wrong attribute kind: og: tags use property=, twitter: tags use name=.
+function collectPreviewTags(run, page, html) {
+  const found = new Map()
+  for (const meta of tags(html, 'meta')) {
+    const key = meta.property ?? meta.name
+    if (!key || !(key.startsWith('og:') || key.startsWith('twitter:'))) continue
+    const attribute = key.startsWith('og:') ? 'property' : 'name'
+    if (meta[attribute] !== key)
+      run.problems.push(`${page}: ${key} must be written with ${attribute}=`)
+    pushTo(found, key, (meta.content ?? '').trim())
+  }
+  return found
+}
+
+// Each required tag appears once and is not empty; the card is the large-image kind.
+function checkPreviewTagSet(run, page, found) {
+  for (const key of [...OG_KEYS, ...TWITTER_KEYS]) {
+    const values = found.get(key)
+    if (!values) run.problems.push(`${page}: ${key} is missing`)
+    else if (values.length > 1) run.problems.push(`${page}: ${key} appears ${values.length} times`)
+    else if (!values[0]) run.problems.push(`${page}: ${key} is empty`)
+  }
+  const card = found.get('twitter:card')?.[0]
+  if (card && card !== 'summary_large_image') {
+    run.problems.push(`${page}: twitter:card is ${card}, expected summary_large_image`)
+  }
+}
+
+// The image address, its twitter twin, and the declared size against the PNG's own.
+function checkPreviewImage(run, page, one) {
+  const ogImage = one('og:image')
+  if (!ogImage) return
+  if (!ogImage.startsWith(`${ORIGIN}/`)) {
+    run.problems.push(`${page}: og:image ${ogImage} is not an absolute URL on ${ORIGIN}`)
+    return
+  }
+  if (ogImage !== OG_IMAGE_URL)
+    run.problems.push(`${page}: og:image is ${ogImage}, expected ${OG_IMAGE_URL}`)
+  const twitterImage = one('twitter:image')
+  if (twitterImage && twitterImage !== ogImage) {
+    run.problems.push(`${page}: twitter:image ${twitterImage} differs from og:image ${ogImage}`)
+  }
+  const file = join(run.siteDir, ogImage.slice(ORIGIN.length + 1))
+  if (!existsSync(file)) {
+    run.problems.push(`${page}: og:image points at a file that does not exist (${ogImage})`)
+    return
+  }
+  const png = run.png(file)
+  if (png.problem) return // reported once for the file, with the banners
+  for (const [key, actual] of [
+    ['og:image:width', png.width],
+    ['og:image:height', png.height],
+  ]) {
+    const declared = one(key)
+    if (declared && declared !== String(actual)) {
+      run.problems.push(`${page}: ${key} is ${declared} but the image is ${actual}`)
+    }
+  }
+}
+
+function checkCanonical(run, page, name, html, one) {
+  const url = pageUrl(name)
+  const canonical = tags(html, 'link').filter((l) => l.rel === 'canonical')
+  if (canonical.length !== 1) {
+    run.problems.push(`${page}: needs exactly one canonical link (found ${canonical.length})`)
+    return
+  }
+  if (canonical[0].href !== url)
+    run.problems.push(`${page}: canonical is ${canonical[0].href}, expected ${url}`)
+  const ogUrl = one('og:url')
+  if (ogUrl && ogUrl !== canonical[0].href) {
+    run.problems.push(`${page}: og:url ${ogUrl} differs from the canonical ${canonical[0].href}`)
+  }
+}
+
+// The og: and twitter: titles and descriptions say the same as the page's own.
+function checkTextAgreement(run, page, html, one) {
+  const [title, ...moreTitles] = pageTitles(html)
+  const [description, ...moreDescriptions] = pageDescriptions(html)
+  for (const key of ['og:title', 'twitter:title']) {
+    const value = one(key)
+    if (value && title !== undefined && !moreTitles.length && value !== title) {
+      run.problems.push(`${page}: ${key} differs from the title`)
+    }
+  }
+  for (const key of ['og:description', 'twitter:description']) {
+    const value = one(key)
+    if (value && description !== undefined && !moreDescriptions.length && value !== description) {
+      run.problems.push(`${page}: ${key} differs from the description`)
+    }
+  }
+}
+
+function checkPreview(run, page, name, html) {
+  const found = collectPreviewTags(run, page, html)
+  const one = (key) => (found.get(key)?.length === 1 ? found.get(key)[0] : undefined)
+  checkPreviewTagSet(run, page, found)
+  checkPreviewImage(run, page, one)
+  checkCanonical(run, page, name, html, one)
+  checkTextAgreement(run, page, html, one)
 }
 
 // ── pages ───────────────────────────────────────────────────────────────────────────────────────
 
-function pageUrl(name) {
-  return `${ORIGIN}/${name === 'index' ? '' : name}`
-}
-
-function checkPreviewTags(siteDir, page, name, html, problems) {
-  const metas = tags(html, 'meta')
-  const byKey = new Map()
-  for (const meta of metas) {
-    const key = meta.property ?? meta.name
-    if (!key || !(key.startsWith('og:') || key.startsWith('twitter:'))) continue
-    const wanted = key.startsWith('og:') ? 'property' : 'name'
-    if (meta[wanted] !== key) {
-      problems.push(`${page}: ${key} must be written with ${wanted}=`)
-    }
-    byKey.set(key, [...(byKey.get(key) ?? []), meta.content ?? ''])
-  }
-  for (const key of [...REQUIRED_OG, ...REQUIRED_TWITTER]) {
-    if (!byKey.has(key)) problems.push(`${page}: ${key} is missing`)
-  }
-  for (const [key, values] of byKey) {
-    if (values.length > 1) problems.push(`${page}: ${key} appears ${values.length} times`)
-  }
-  const one = (key) => (byKey.get(key)?.length === 1 ? byKey.get(key)[0].trim() : undefined)
-
-  for (const key of [...REQUIRED_OG, ...REQUIRED_TWITTER]) {
-    if (byKey.has(key) && !one(key) && byKey.get(key).length === 1) {
-      problems.push(`${page}: ${key} is empty`)
-    }
-  }
-  const card = one('twitter:card')
-  if (card && card !== 'summary_large_image') {
-    problems.push(`${page}: twitter:card is ${card}, expected summary_large_image`)
-  }
-
-  const ogImage = one('og:image')
-  if (ogImage) {
-    if (!ogImage.startsWith(`${ORIGIN}/`)) {
-      problems.push(`${page}: og:image ${ogImage} is not an absolute URL on ${ORIGIN}`)
-    } else if (ogImage !== ORIGIN + OG_IMAGE_PATH) {
-      problems.push(`${page}: og:image is ${ogImage}, expected ${ORIGIN + OG_IMAGE_PATH}`)
-    }
-    const twitterImage = one('twitter:image')
-    if (twitterImage && twitterImage !== ogImage) {
-      problems.push(`${page}: twitter:image ${twitterImage} differs from og:image ${ogImage}`)
-    }
-    const file = join(siteDir, ogImage.slice(ORIGIN.length + 1))
-    if (ogImage.startsWith(`${ORIGIN}/`) && existsSync(file)) {
-      const png = readPng(readFileSync(file))
-      if (!png.problem) {
-        for (const [key, actual] of [
-          ['og:image:width', png.width],
-          ['og:image:height', png.height],
-        ]) {
-          const declared = one(key)
-          if (declared && declared !== String(actual)) {
-            problems.push(`${page}: ${key} is ${declared} but the image is ${actual}`)
-          }
-        }
-      }
-    } else if (ogImage.startsWith(`${ORIGIN}/`)) {
-      problems.push(`${page}: og:image points at a file that does not exist (${ogImage})`)
-    }
-  }
-
-  const url = pageUrl(name)
-  const canonical = tags(html, 'link').filter((l) => l.rel === 'canonical')
-  if (canonical.length !== 1) {
-    problems.push(`${page}: needs exactly one canonical link (found ${canonical.length})`)
-  } else if (canonical[0].href !== url) {
-    problems.push(`${page}: canonical is ${canonical[0].href}, expected ${url}`)
-  }
-  const ogUrl = one('og:url')
-  if (ogUrl && canonical.length === 1 && ogUrl !== canonical[0].href) {
-    problems.push(`${page}: og:url ${ogUrl} differs from the canonical ${canonical[0].href}`)
-  }
-
-  const title = pageTitle(html)
-  const description = pageDescription(html)
-  for (const key of ['og:title', 'twitter:title']) {
-    const v = one(key)
-    if (v && title.length === 1 && v !== title[0])
-      problems.push(`${page}: ${key} differs from the title`)
-  }
-  for (const key of ['og:description', 'twitter:description']) {
-    const v = one(key)
-    if (v && description.length === 1 && v !== description[0]) {
-      problems.push(`${page}: ${key} differs from the description`)
-    }
-  }
-}
-
-function pageTitle(html) {
-  return [...html.matchAll(/<title>([\s\S]*?)<\/title>/gi)].map((m) => normalize(m[1]))
-}
-
-function pageDescription(html) {
-  return tags(html, 'meta')
-    .filter((m) => m.name === 'description')
-    .map((m) => (m.content ?? '').trim())
-}
-
-function checkNotFoundPage(siteDir, problems) {
-  const file = join(siteDir, '404.html')
-  if (!existsSync(file)) return problems.push('404.html: is missing')
-  const html = readFileSync(file, 'utf8')
-  const title = pageTitle(html)
-  if (title.length !== 1 || !title[0]) problems.push('404.html: needs exactly one non-empty title')
-  const description = pageDescription(html)
-  if (description.length !== 1 || !description[0]) {
-    problems.push('404.html: needs exactly one non-empty description')
-  }
-  const home = tags(html, 'a').some((a) =>
-    ['/', './index.html', 'index.html', ORIGIN + '/'].includes(a.href),
-  )
-  if (!home) problems.push('404.html: needs a link home')
-  checkLinks(siteDir, '404.html', html, problems)
-}
-
-function checkPages(siteDir, problems) {
-  const names = readdirSync(siteDir)
+/** The page names: every site/*.html except 404.html, without the extension. */
+function pageNames(siteDir) {
+  return readdirSync(siteDir)
     .filter((f) => f.endsWith('.html') && f !== '404.html')
     .map((f) => f.slice(0, -'.html'.length))
     .sort()
+}
 
-  const sitemapFile = join(siteDir, 'sitemap.xml')
-  if (!existsSync(sitemapFile)) {
-    problems.push('sitemap.xml: is missing')
-  } else {
-    const listed = new Set(
-      [...readFileSync(sitemapFile, 'utf8').matchAll(/<loc>\s*([^<]*?)\s*<\/loc>/g)].map(
-        (m) => m[1],
-      ),
-    )
-    const expected = new Set(names.map(pageUrl))
-    for (const url of expected) {
-      if (!listed.has(url)) problems.push(`sitemap.xml: does not list ${url}`)
-    }
-    for (const url of listed) {
-      if (!expected.has(url)) problems.push(`sitemap.xml: lists ${url}, which is not a page`)
+function checkSitemap(run, names) {
+  const file = join(run.siteDir, 'sitemap.xml')
+  if (!existsSync(file)) {
+    run.problems.push('sitemap.xml: is missing')
+    return
+  }
+  const listed = new Set(
+    [...readFileSync(file, 'utf8').matchAll(/<loc>\s*([^<]*?)\s*<\/loc>/g)].map((m) => m[1]),
+  )
+  const expected = new Set(names.map(pageUrl))
+  for (const url of expected) {
+    if (!listed.has(url)) run.problems.push(`sitemap.xml: does not list ${url}`)
+  }
+  for (const url of listed) {
+    if (!expected.has(url)) run.problems.push(`sitemap.xml: lists ${url}, which is not a page`)
+  }
+}
+
+// A page has one non-empty title and one non-empty description; returns them for the uniqueness check.
+function checkTitleAndDescription(run, page, html) {
+  const titles = pageTitles(html)
+  const descriptions = pageDescriptions(html)
+  if (titles.length !== 1 || !titles[0])
+    run.problems.push(`${page}: needs exactly one non-empty title`)
+  if (descriptions.length !== 1 || !descriptions[0]) {
+    run.problems.push(`${page}: needs exactly one non-empty description`)
+  }
+  return {
+    title: titles.length === 1 ? titles[0] : '',
+    description: descriptions.length === 1 ? descriptions[0] : '',
+  }
+}
+
+function checkImageAlts(run, page, html) {
+  for (const meta of tags(html, 'meta')) {
+    if (
+      (meta.property === 'og:image:alt' || meta.name === 'twitter:image:alt') &&
+      !(meta.content ?? '').trim()
+    ) {
+      run.problems.push(`${page}: image alt text is empty`)
     }
   }
+}
 
+function checkPages(run, names) {
   const titles = new Map()
   const descriptions = new Map()
   for (const name of names) {
     const page = `${name}.html`
-    const html = readFileSync(join(siteDir, page), 'utf8')
-    const title = pageTitle(html)
-    if (title.length !== 1 || !title[0]) {
-      problems.push(`${page}: needs exactly one non-empty title`)
-    } else {
-      titles.set(title[0], [...(titles.get(title[0]) ?? []), page])
-    }
-    const description = pageDescription(html)
-    if (description.length !== 1 || !description[0]) {
-      problems.push(`${page}: needs exactly one non-empty description`)
-    } else {
-      descriptions.set(description[0], [...(descriptions.get(description[0]) ?? []), page])
-    }
-    checkPreviewTags(siteDir, page, name, html, problems)
-    checkAlt(page, html, problems)
-    checkLinks(siteDir, page, html, problems)
+    const html = readHtml(join(run.siteDir, page))
+    const text = checkTitleAndDescription(run, page, html)
+    if (text.title) pushTo(titles, text.title, page)
+    if (text.description) pushTo(descriptions, text.description, page)
+    checkPreview(run, page, name, html)
+    checkImageAlts(run, page, html)
+    checkLinks(run, page, html)
   }
   for (const [text, pages] of titles) {
-    if (pages.length > 1) problems.push(`duplicate title "${text}" on ${pages.join(', ')}`)
+    if (pages.length > 1) run.problems.push(`duplicate title "${text}" on ${pages.join(', ')}`)
   }
   for (const pages of descriptions.values()) {
-    if (pages.length > 1) problems.push(`duplicate description on ${pages.join(', ')}`)
+    if (pages.length > 1) run.problems.push(`duplicate description on ${pages.join(', ')}`)
   }
-  checkNotFoundPage(siteDir, problems)
-  return names
 }
 
-function checkAlt(page, html, problems) {
-  const alts = tags(html, 'meta').filter(
-    (m) => m.property === 'og:image:alt' || m.name === 'twitter:image:alt',
-  )
-  for (const alt of alts) {
-    if (!(alt.content ?? '').trim()) problems.push(`${page}: image alt text is empty`)
+function checkNotFoundPage(run) {
+  const file = join(run.siteDir, '404.html')
+  if (!existsSync(file)) {
+    run.problems.push('404.html: is missing')
+    return
   }
+  const html = readHtml(file)
+  if (pageTitles(html).filter(Boolean).length !== 1)
+    run.problems.push('404.html: needs exactly one non-empty title')
+  if (pageDescriptions(html).filter(Boolean).length !== 1) {
+    run.problems.push('404.html: needs exactly one non-empty description')
+  }
+  const homes = ['/', './index.html', 'index.html', `${ORIGIN}/`]
+  if (!tags(html, 'a').some((a) => homes.includes(a.href)))
+    run.problems.push('404.html: needs a link home')
+  checkLinks(run, '404.html', html)
 }
 
 // ── banners ─────────────────────────────────────────────────────────────────────────────────────
 
-function checkBanners(root, problems) {
+function checkBanners(run) {
   for (const { file, width, height } of BANNERS) {
-    const path = join(root, file)
+    const path = join(run.root, file)
     if (!existsSync(path)) {
-      problems.push(`${file}: is missing`)
+      run.problems.push(`${file}: is missing`)
       continue
     }
-    const png = readPng(readFileSync(path))
+    const png = run.png(path)
     if (png.problem) {
-      problems.push(`${file}: ${png.problem}`)
+      run.problems.push(`${file}: ${png.problem}`)
       continue
     }
     if (png.width !== width || png.height !== height) {
-      problems.push(`${file}: is ${png.width}x${png.height}, expected ${width}x${height}`)
+      run.problems.push(`${file}: is ${png.width}x${png.height}, expected ${width}x${height}`)
     }
-    if (png.hasAlpha) problems.push(`${file}: has an alpha channel`)
+    if (png.hasAlpha) run.problems.push(`${file}: has an alpha channel`)
   }
 }
 
 // ── the desktop scale ───────────────────────────────────────────────────────────────────────────
 
-const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '))
 const ZOOM_DECLARATION = /(?<![\w-])zoom\s*:/
 
 // The preludes (`@media (...)`, selectors) of every block that encloses position `index`.
@@ -331,52 +380,56 @@ function enclosingPreludes(css, index) {
   return stack
 }
 
-function checkZoom(siteDir, pages, problems) {
-  const cssFile = join(siteDir, 'styles.css')
-  if (!existsSync(cssFile)) return problems.push('styles.css: is missing')
-  const css = stripComments(readFileSync(cssFile, 'utf8'))
-
+function checkZoomDeclaration(run, css) {
   const zooms = [...css.matchAll(new RegExp(ZOOM_DECLARATION, 'g'))]
   if (zooms.length !== 1) {
-    problems.push(`styles.css: needs exactly one zoom declaration (found ${zooms.length})`)
+    run.problems.push(`styles.css: needs exactly one zoom declaration (found ${zooms.length})`)
   }
   for (const zoom of zooms) {
-    const preludes = enclosingPreludes(css, zoom.index)
-    const media = preludes.filter((p) => p.startsWith('@media'))
+    const media = enclosingPreludes(css, zoom.index).filter((p) => p.startsWith('@media'))
     if (!media.some((p) => /\(\s*pointer\s*:\s*fine\s*\)/.test(p))) {
-      problems.push('styles.css: the zoom declaration must be inside @media (pointer: fine)')
+      run.problems.push('styles.css: the zoom declaration must be inside @media (pointer: fine)')
     }
     if (media.some((p) => /width/i.test(p))) {
-      problems.push('styles.css: the zoom declaration must not depend on the window width')
+      run.problems.push('styles.css: the zoom declaration must not depend on the window width')
     }
   }
+}
 
+function checkSiteZoomUses(run, css) {
   const declared = [...css.matchAll(/--site-zoom\s*:/g)].length
   if (declared !== 1)
-    problems.push(`styles.css: --site-zoom must be declared once (found ${declared})`)
-
+    run.problems.push(`styles.css: --site-zoom must be declared once (found ${declared})`)
   for (const use of css.matchAll(/var\(\s*--site-zoom\s*[,)]/g)) {
     const before = css.slice(0, use.index)
-    const declarationStart = Math.max(
-      before.lastIndexOf(';'),
-      before.lastIndexOf('{'),
-      before.lastIndexOf('}'),
+    const declaration = before.slice(
+      Math.max(before.lastIndexOf(';'), before.lastIndexOf('{'), before.lastIndexOf('}')) + 1,
     )
-    const declaration = before.slice(declarationStart + 1)
     if (/\/\s*$/.test(declaration)) {
-      problems.push(
+      run.problems.push(
         'styles.css: a size is divided by var(--site-zoom); divide by var(--zoom-applied)',
       )
     } else if (!/^\s*--zoom-applied\s*:\s*$/.test(declaration)) {
-      problems.push(
+      run.problems.push(
         'styles.css: var(--site-zoom) may only be used in the --zoom-applied declaration',
       )
     }
   }
+}
 
-  for (const name of pages) {
-    const html = stripComments(readFileSync(join(siteDir, `${name}.html`), 'utf8'))
-    if (ZOOM_DECLARATION.test(html)) problems.push(`${name}.html: sets zoom; only styles.css may`)
+function checkZoom(run, names) {
+  const cssFile = join(run.siteDir, 'styles.css')
+  if (!existsSync(cssFile)) {
+    run.problems.push('styles.css: is missing')
+    return
+  }
+  const css = stripCssComments(readFileSync(cssFile, 'utf8'))
+  checkZoomDeclaration(run, css)
+  checkSiteZoomUses(run, css)
+  for (const name of names) {
+    if (ZOOM_DECLARATION.test(readHtml(join(run.siteDir, `${name}.html`)))) {
+      run.problems.push(`${name}.html: sets zoom; only styles.css may`)
+    }
   }
 }
 
@@ -384,12 +437,14 @@ function checkZoom(siteDir, pages, problems) {
 
 /** Returns the list of problems with the site under `root` (the repository root); empty when it is clean. */
 export function checkSite(root) {
-  const siteDir = join(root, 'site')
-  const problems = []
-  const pages = checkPages(siteDir, problems)
-  checkBanners(root, problems)
-  checkZoom(siteDir, pages, problems)
-  return problems
+  const run = createRun(root)
+  const names = pageNames(run.siteDir)
+  checkSitemap(run, names)
+  checkPages(run, names)
+  checkNotFoundPage(run)
+  checkBanners(run)
+  checkZoom(run, names)
+  return run.problems
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

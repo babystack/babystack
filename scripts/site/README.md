@@ -32,7 +32,9 @@ blocks an npm release. CI's `check` job runs `test:site` and `check:site`; `pnpm
   and equals `twitter:image`. The declared width and height equal the PNG's own.
 - **Text.** One non-empty `<title>` and one description per page, unique across pages; `og:` and `twitter:` titles
   and descriptions equal them; one canonical link equal to the page's address and to `og:url`.
-- **Links.** Every `href` and `src` that points into the site resolves to a file. Extensionless links such as
+- **Links.** Every `href` and `src` (double or single quoted) on an `a`, `link`, `img`, `script` or `source` element
+  that points into the site resolves to a file; `data-src` and `data-href` are not links. Fragment-only, `mailto:` and
+  external addresses are not checked. Extensionless links such as
   `/docs` resolve to `docs.html`, and `/` to `index.html`.
 - **404.html.** A title, a description and a link home.
 - **Banners.** Each PNG has the PNG signature, an `IHDR` first chunk, an `IEND` last chunk, the expected size and no
@@ -88,6 +90,9 @@ Each is prefixed `check-site: ` and starts with the file or page it is about (`<
 0: no problems. 1: at least one problem (every one is printed first). The script reads files only and never writes.
 
 ## Limits
+
+HTML comments are removed from each page before any scan, and CSS comments from `styles.css`, so a broken link or the
+word `zoom` inside a comment is not reported.
 
 It reads HTML with patterns, not a parser, which is enough for the Prettier-formatted tags this site uses. It does
 not fetch anything: whether a deployed address answers is checked after a deploy, not here.
