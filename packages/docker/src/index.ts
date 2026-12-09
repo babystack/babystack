@@ -71,7 +71,8 @@ export class DockerBackend {
   }
 
   /** Run a `docker …` command with the minimal docker env (never the ambient/source env). `env` merges
-   * OVER the base docker env — used to hand `docker exec -e NAME` a value to forward into a container. */
+   * OVER the base docker env — used to hand `docker run -e NAME` and `docker exec -e NAME` a value to forward
+   * into a container. */
   private docker(
     args: readonly string[],
     opts: { stdin?: string; env?: Readonly<Record<string, string>> } = {},
