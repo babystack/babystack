@@ -1,5 +1,11 @@
 # Security policy
 
+## Table of contents
+
+- [Supported versions](#supported-versions)
+- [Reporting a vulnerability](#reporting-a-vulnerability)
+- [Scope notes](#scope-notes)
+
 ## Supported versions
 
 babystack is pre-1.0 (`0.x`). Security fixes land on the **latest** released version; there are no
@@ -32,7 +38,8 @@ especially in scope:
   provisions and hands out only disposable connection URLs. Anything that causes a **real dev/prod
   credential**, or the minted password, to leak into a test, an agent, a cached artifact, or a log is in
   scope. (Adapter errors are already redacted; a redaction bypass is a valid report.)
-- **The baseline cache.** The seeded baseline is content-addressed and checksum-verified before every load.
+- **The baseline cache.** The seeded baseline (a plaintext `mysqldump` under `.babystack/cache`) is checksum-verified before every
+  load, and a cached baseline is reused only when a hash of its inputs still matches.
   A path that lets a corrupt, stale, or attacker-substituted baseline load without detection — serving
   wrong seed state to a test — is in scope (the "trust cliff").
 - **Container/command handling.** babystack shells out to the `docker` CLI and runs _your_ migrate/seed

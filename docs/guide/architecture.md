@@ -17,8 +17,8 @@
 - [3. The engine axis and the `EngineAdapter` seam](#3-the-engine-axis-and-the-engineadapter-seam)
 - [4. Core (the seam) vs docker (the muscle)](#4-core-the-seam-vs-docker-the-muscle)
 - [5. Worked example — adding an engine](#5-worked-example--adding-an-engine)
-- [6. Adapter resolution (name → adapter, lazily)](#6-adapter-resolution-name--adapter-lazily)
-- [7. Custom adapters — babystack as a platform](#7-custom-adapters--babystack-as-a-platform)
+- [6. Adapter resolution (name → adapter, lazily) — Proposed, not built](#6-adapter-resolution-name--adapter-lazily--proposed-not-built)
+- [7. Custom adapters — babystack as a platform — Proposed, not built](#7-custom-adapters--babystack-as-a-platform--proposed-not-built)
 - [8. Packaging implications](#8-packaging-implications)
 - [9. Built today vs deferred](#9-built-today-vs-deferred)
 - [10. Invariants every engine and consumer must honor](#10-invariants-every-engine-and-consumer-must-honor)
@@ -169,7 +169,11 @@ no `CREATE DATABASE` (logical DBs are capped at 16, so beyond that it is key-pre
 instances); what does "reset" mean (`FLUSHDB` + restore). None of these leak upward — the adapter absorbs
 them so the interface, and every consumer, stays identical.
 
-## 6. Adapter resolution (name → adapter, lazily)
+## 6. Adapter resolution (name → adapter, lazily) — Proposed, not built
+
+> **Proposed, not built.** Nothing in this section exists in the current release. Everything below describes a
+> design for when a second engine lands; the code and diagram are illustrations of that proposal, not
+> behaviour you can use. The `'postgres'` engine and the `@babystack/postgres` package do not exist today.
 
 Today runtime is hardcoded: it throws on anything but `mysql`, and constructs `new MysqlAdapter()` directly.
 To support more engines **without bundling every client library** (`mysql2` + a Postgres client + a Redis
@@ -190,7 +194,12 @@ Convention: engine `'<name>'` resolves to package `@babystack/<name>` via dynami
 the engine packages you actually use; runtime imports them on demand. This is what keeps `core` and the
 flagship lean forever (§8), and it is the mechanism the first real second engine will validate.
 
-## 7. Custom adapters — babystack as a platform
+## 7. Custom adapters — babystack as a platform — Proposed, not built
+
+> **Proposed, not built.** The config type does not accept this today: `engine` is a fixed union of engine
+> names (`defineConfig` rejects anything else with `CONFIG_INVALID`), and there is no `EngineAdapterFactory`
+> type and no way to register your own adapter through config. The code blocks below are a sketch of the
+> proposal.
 
 Because the seam is a plain interface, you can plug in **your own** service without babystack knowing
 anything about it. This is the difference between "a MySQL test tool" and "the orchestration layer for any
@@ -199,7 +208,7 @@ real backing service."
 A bespoke stateful microservice (its own image, its own store) implements the same contract:
 
 ```ts
-// your code
+// PROPOSED — illustrative only, not implemented
 class InventoryAdapter implements EngineAdapter {
   engine = 'inventory'
   provision = () => docker.provision({ image: 'mycorp/inventory:1.2', ... })
@@ -215,6 +224,7 @@ and registers it via config — the `engine` field widens from a fixed string un
 `string | EngineAdapterFactory`:
 
 ```ts
+// PROPOSED — does not type-check today: `engine` accepts only the built-in engine names
 export default defineConfig({
   services: {
     inventory: { engine: InventoryAdapter }, // custom — used as-is

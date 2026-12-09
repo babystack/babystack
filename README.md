@@ -38,6 +38,7 @@ mocks, no lifecycle code in your tests._
 - [On speed (the honest version)](#on-speed-the-honest-version)
 - [Two wedges, one engine](#two-wedges-one-engine)
 - [Principle: orchestrate & delegate, never emulate](#principle-orchestrate--delegate-never-emulate)
+- [Where babystack sits (the fidelity spectrum)](#where-babystack-sits-the-fidelity-spectrum)
 - [Status & roadmap](#status--roadmap)
 - [Packages](#packages)
 - [Contributing](#contributing)
@@ -116,8 +117,8 @@ Set up once per repo; after that it's just `pnpm test`, everywhere:
 ```
 ① set up once        →  ② pnpm test          →  ③ baby home       →  ④ CI                →  ⑤ agents
    install +               fresh seeded DB /       a throwaway          same pnpm test,        baby wake +
-   hand-write config       worker, parallel,       seeded dev DB        cache reused           reset loop
-                           gone after              (baby wake first)                           (CLI)
+   hand-write config       worker, parallel,       seeded dev DB        fresh baseline         reset loop
+                           gone after              (baby wake first)    each run               (CLI)
 ```
 
 _② (the Vitest wedge), ③ (`baby wake`/`home`/`sleep`) and ⑤ (the agent `baby reset` loop) all work today —
@@ -137,7 +138,7 @@ vitest globalSetup
   → hand each Vitest worker its own fresh database (one mysqld, a DB per VITEST_POOL_ID); inject DATABASE_URL
 your tests run against the real, seeded DB (in parallel, isolated)
 vitest teardown
-  → dispose (and reap any orphans on next start)
+  → dispose the container (a killed run can leave one behind; reap it with the manual cleanup in getting-started)
 ```
 
 ## Why not just Testcontainers or Docker Compose?
@@ -164,9 +165,10 @@ The core lifecycle (provision → wait-ready → build seeded baseline → per-w
 over real engines) powers two surfaces:
 
 - **`@babystack/vitest`** — fresh seeded real services for your integration tests. _(Ships first.)_
-- **`@babystack/mcp`** — a local, resettable, seeded stack for AI coding agents (Claude Code, Cursor) over
-  MCP, so an agent can experiment against a **real** backend and reset between attempts — **without ever
-  touching your real dev/prod services**. _(Follows.)_
+- **`@babystack/mcp`** — **planned, not built.** The idea: a local, resettable, seeded stack for AI coding
+  agents (Claude Code, Cursor) over MCP, so an agent can experiment against a **real** backend and reset
+  between attempts — **without ever touching your real dev/prod services**. Today agents use the `baby` CLI
+  for this (CLI-first; MCP is optional and not scheduled).
 
 ## Principle: orchestrate & delegate, never emulate
 
@@ -197,7 +199,7 @@ Pre-alpha. **The Vitest wedge, the `baby` CLI + agent data-plane, and conservati
 work end-to-end.** A config resolver + `globalSetup`/`setup` hooks provision a seeded real-MySQL stack and
 hand each worker a fresh leased DB over `DATABASE_URL`, **proven under real parallelism** (a 4-file suite on
 forked workers each get their own isolated database from **one baseline built once**, green across repeated
-runs, ~7s cold). Safety added checksum-verified baselines + secret redaction. The `baby` CLI provisions a
+runs). Safety added checksum-verified baselines + secret redaction. The `baby` CLI provisions a
 persistent seeded MySQL, rediscovers it across separate commands by label, and `baby reset` reloads a
 pristine DB with no container re-provision — the agent's undo loop. Cache invalidation hashes your
 config/migrations/seed, so a changed input rebuilds rather than serving stale seed (the trust cliff).

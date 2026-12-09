@@ -48,6 +48,8 @@ pulls the engine transitively) and `babystack` (the `baby` CLI). Everything else
 - **Bin:** `baby` → the CLI (delegates to `@babystack/cli`). See [§10](#10-the-baby-cli).
 - **Exports:** `export * from '@babystack/core'` — re-exports the entire core surface below (most importantly
   `defineConfig`). So `import { defineConfig } from 'babystack'` works for CLI/agent users.
+- **Subpath:** `babystack/package.json` — the package manifest, importable (for example to read the version).
+- **Formats:** ESM and CommonJS entry points.
 
 ## 3. `@babystack/core`
 
@@ -71,15 +73,16 @@ The pure core (no I/O). Origin of the config API and every shared type.
 
 The Vitest consumer. **This is the one package a test user installs.**
 
-| Export                                                                                                                                                          | Kind                 | Stability | Notes                                                                               |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------- | ----------------------------------------------------------------------------------- |
-| `@babystack/vitest/global-setup`                                                                                                                                | subpath              | ✅        | `globalSetup` entry — provisions + seeds once (main process).                       |
-| `@babystack/vitest/setup`                                                                                                                                       | subpath              | ✅        | `setupFiles` entry — per file, per worker: lease a fresh DB → set `DATABASE_URL`.   |
-| `defineConfig`                                                                                                                                                  | fn (re-export)       | ✅        | Re-exported from core so the wedge is one install.                                  |
-| Config types                                                                                                                                                    | types (re-export)    | ✅        | `BabystackConfig`, `ServiceConfig`, `MysqlService`, `BaselineConfig`, `TestPolicy`. |
-| `loadConfig`, `provisionStack`, `leaseEnv`, `resolveMysqlService`, `toProvisionSpec`, `toSeedSpec`, `buildEnvAllowlist`, `createMysqlAdapter`, `AdapterOptions` | fns/type (re-export) | 🔧        | Programmatic helpers from runtime (same ones the CLI uses).                         |
+| Export                                                                                                                                                          | Kind                 | Stability | Notes                                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@babystack/vitest/global-setup`                                                                                                                                | subpath              | ✅        | `globalSetup` entry — provisions + seeds once (main process).                                                                              |
+| `@babystack/vitest/setup`                                                                                                                                       | subpath              | ✅        | `setupFiles` entry — per file, per worker: lease a fresh DB → set `DATABASE_URL`.                                                          |
+| `teardown(stack, cleanup)` (from `@babystack/vitest/global-setup`)                                                                                              | fn                   | 🔧        | Disposes the stack, or logs and keeps it when `cleanup` is `'keep'`. Exported so both branches are unit-testable; Vitest calls it for you. |
+| `defineConfig`                                                                                                                                                  | fn (re-export)       | ✅        | Re-exported from core so the wedge is one install.                                                                                         |
+| Config types                                                                                                                                                    | types (re-export)    | ✅        | `BabystackConfig`, `ServiceConfig`, `MysqlService`, `BaselineConfig`, `TestPolicy`.                                                        |
+| `loadConfig`, `provisionStack`, `leaseEnv`, `resolveMysqlService`, `toProvisionSpec`, `toSeedSpec`, `buildEnvAllowlist`, `createMysqlAdapter`, `AdapterOptions` | fns/type (re-export) | 🔧        | Programmatic helpers from runtime (same ones the CLI uses).                                                                                |
 
-Peer dependency: `vitest >=2` (you bring your own Vitest).
+Peer dependency: `vitest >=2` (you bring your own Vitest). The package is ESM-only (`import` condition, no CommonJS entry).
 
 ## 5. `@babystack/cli`
 
@@ -92,6 +95,9 @@ The `baby` command implementation (the `babystack` flagship ships the bin that c
 | `doctorChecks(dockerAvailable?)` | fn    | 🔧        | The preflight check set (injectable Docker probe for tests). |
 | `readsEnvTooEarly(source)`       | fn    | 🔧        | The `ENV_READ_TOO_EARLY` heuristic.                          |
 | `Command`, `RunResult`, `Check`  | types | 🔧        |                                                              |
+
+`run(argv)` treats no command, `help`, or flags only (such as `--help`) as a request for usage text and
+returns `{ code: 0, output: <usage> }`. See [§10](#10-the-baby-cli).
 
 User-facing surface is the CLI itself — [§10](#10-the-baby-cli).
 
@@ -121,22 +127,33 @@ Shared session/lifecycle layer (consumed by `vitest` + `cli`; not installed dire
 
 The real-MySQL `EngineAdapter` (not installed directly).
 
-| Export                   | Kind  | Notes                                                                      |
-| ------------------------ | ----- | -------------------------------------------------------------------------- |
-| `MysqlAdapter`           | class | Implements `EngineAdapter`; orchestrates a real `mysql:8.4` container.     |
-| `normalizeDefiners(sql)` | fn    | Strip `DEFINER=` clauses from a dump so it reloads under a different user. |
+| Export                   | Kind  | Notes                                                                                                                                                         |
+| ------------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MysqlAdapter`           | class | Implements `EngineAdapter`; orchestrates a real `mysql:8.4` container. Also `discover(service)` and `ensureLease(instance, baseline, key)` (used by the CLI). |
+| `MysqlAdapterOptions`    | type  | `{ image?, containerPort?, cacheDir? }`; defaults `mysql:8.4`, `3306`, `.babystack/cache`.                                                                    |
+| `MysqlAdapterDeps`       | type  | `{ docker, clock, runner, mintSecret?, runId?, labels?, options? }`; `labels` are stamped on the container and used by `discover`.                            |
+| `normalizeDefiners(sql)` | fn    | Strip `DEFINER=` clauses from a dump so it reloads under a different user.                                                                                    |
 
 ## 8. `@babystack/docker`
 
 The generic container muscle (not installed directly).
 
-| Export                        | Kind  | Notes                                                                                               |
-| ----------------------------- | ----- | --------------------------------------------------------------------------------------------------- |
-| `DockerBackend`               | class | provision · authenticated `waitReady` · idempotent `dispose` · label-scoped `gc` · `exec` · `logs`. |
-| `NodeCommandRunner`           | class | The real `CommandRunner` port (shells out).                                                         |
-| `SystemClock`                 | class | The real `Clock` port.                                                                              |
-| `dockerEnvAllowlist(source?)` | fn    | The empty-by-default docker-env allowlist (credential boundary).                                    |
-| `OWNER_LABEL`, `RUN_LABEL`    | const | Container labels for discovery + GC scoping.                                                        |
+| Export                        | Kind  | Notes                                                                                                       |
+| ----------------------------- | ----- | ----------------------------------------------------------------------------------------------------------- |
+| `DockerBackend`               | class | provision · authenticated `waitReady` · idempotent `dispose` · label-scoped `gc` · `exec` · `logs`.         |
+| `NodeCommandRunner`           | class | The real `CommandRunner` port (shells out).                                                                 |
+| `SystemClock`                 | class | The real `Clock` port.                                                                                      |
+| `dockerEnvAllowlist(source?)` | fn    | The empty-by-default docker-env allowlist (credential boundary).                                            |
+| `OWNER_LABEL`, `RUN_LABEL`    | const | Container labels for discovery + GC scoping (`'babystack'`, `'babystack.run'`).                             |
+| `DockerBackendDeps`           | type  | `{ runner, clock, dockerEnv? }` — constructor dependencies; `dockerEnv` defaults to `dockerEnvAllowlist()`. |
+| `ProvisionContainerOptions`   | type  | `{ image, containerPort, env?, labels?, runId? }` — input to `DockerBackend.provision`.                     |
+| `Container`                   | type  | `{ id, host, port }` — what `provision` returns.                                                            |
+| `WaitReadyOptions`            | type  | `{ timeoutMs? (default 30000), intervalMs? (default 500), env? }` — input to `waitReady`.                   |
+| `GcOptions`                   | type  | `{ exceptRunId? }` — input to `gc`.                                                                         |
+
+`DockerBackend` methods: `isAvailable`, `provision`, `hostPort`, `find`, `inspectEnv`, `exec`, `waitReady`,
+`logs`, `dispose`, `gc`. Details and errors: the
+[`@babystack/docker` README](../../packages/docker/README.md).
 
 ## 9. Config schema (`defineConfig`)
 
@@ -186,6 +203,15 @@ but are all ⏳ — see [§13](#13-engines).
 **Flags:** `--json` (all), `--rebuild` (`wake`). **Exit codes:** `0` ok · `1` error / not-awake / unknown
 command.
 
+**Usage text.** `baby` with no command, `baby help`, and `baby --help` (or any invocation with only flags)
+print the usage text and exit `0`. There is no per-command help: the first argument that does not start with
+`-` is taken as the command, so `baby wake --help` runs `wake`. An unknown command prints
+`baby: unknown command "<x>"` and the usage text, and exits `1`.
+
+**Failures.** A `BabystackError` prints as `baby: <CODE>: <message>`; any other error as `baby: <message>`;
+with `--json`, as `{"ok":false,"error":"…"}`. `home` and `reset` with nothing running fail with
+``nothing is awake — run `baby wake` first``. `baby doctor` exits `1` when any non-warning check fails.
+
 ## 11. Environment variables
 
 **Provided by babystack** (injected for your app/tests; the disposable connection env):
@@ -197,28 +223,30 @@ command.
 
 **Read by babystack** (inputs you may set):
 
-| Var                  | Notes                                                                      |
-| -------------------- | -------------------------------------------------------------------------- |
-| `BABYSTACK_CONFIG`   | Path to the config file (default `./babystack.config.ts`).                 |
-| `BABYSTACK_NO_CACHE` | Truthy → force a baseline rebuild (disable reuse). `''`/`0`/`false` = off. |
-| `VITEST_POOL_ID`     | Read (set by Vitest) to key each worker's database.                        |
+| Var                                                                                       | Notes                                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `BABYSTACK_CONFIG`                                                                        | Path to the config file (default `./babystack.config.ts`).                                                                                                                                       |
+| `BABYSTACK_NO_CACHE`                                                                      | Truthy → force a baseline rebuild (disable reuse). `''`/`0`/`false` = off.                                                                                                                       |
+| `VITEST_POOL_ID`                                                                          | Read (set by Vitest) to key each worker's database.                                                                                                                                              |
+| `DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_CONFIG`, `DOCKER_TLS_VERIFY`, `DOCKER_CERT_PATH` | Not interpreted by babystack: passed through to the `docker` CLI (with `PATH` and `HOME`) so your chosen daemon, context and TLS settings apply. Every other variable is withheld from `docker`. |
+| `PATH`, `HOME`, `LANG`, `LC_ALL`, `TMPDIR`                                                | Copied into `baseline.build` seed commands (the credential boundary); no other ambient variable reaches them.                                                                                    |
 
 ## 12. Error codes
 
 `BabystackError.code` is one of:
 
-| Code                    | Meaning                                                                          |
-| ----------------------- | -------------------------------------------------------------------------------- |
-| `CONFIG_INVALID`        | Bad/absent config, >1 service, or a non-MySQL engine today.                      |
-| `DOCKER_UNAVAILABLE`    | Docker engine not reachable.                                                     |
-| `PROVISION_FAILED`      | Container failed to provision / missing minted password.                         |
-| `WAIT_READY_TIMEOUT`    | Engine never became ready in time.                                               |
-| `BASELINE_BUILD_FAILED` | A `baseline.build` (migrate/seed) command failed.                                |
-| `BASELINE_CORRUPT`      | Cached baseline failed its checksum (corrupt/truncated) before load.             |
-| `LEASE_FAILED`          | Failed to create/load a per-worker database.                                     |
-| `DISPOSE_FAILED`        | Teardown failed.                                                                 |
-| `ENV_READ_TOO_EARLY`    | (doctor, warn) an import-time `DATABASE_URL` read was detected in `src/`.        |
-| `NOT_IMPLEMENTED`       | Reserved; not currently thrown (unsupported engines fail with `CONFIG_INVALID`). |
+| Code                    | Meaning                                                                                                                                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CONFIG_INVALID`        | Bad/absent config, >1 service (`Exactly one service is supported; got N.`), a non-MySQL engine (`Only the 'mysql' engine is supported; service "<name>" is '<engine>'.`), or a Vitest pool other than `forks`. |
+| `DOCKER_UNAVAILABLE`    | Docker engine not reachable.                                                                                                                                                                                   |
+| `PROVISION_FAILED`      | Container failed to provision / missing minted password.                                                                                                                                                       |
+| `WAIT_READY_TIMEOUT`    | Engine never became ready in time.                                                                                                                                                                             |
+| `BASELINE_BUILD_FAILED` | A `baseline.build` (migrate/seed) command failed.                                                                                                                                                              |
+| `BASELINE_CORRUPT`      | Cached baseline failed its checksum (corrupt/truncated) before load.                                                                                                                                           |
+| `LEASE_FAILED`          | Failed to create/load a per-worker database.                                                                                                                                                                   |
+| `DISPOSE_FAILED`        | Teardown failed.                                                                                                                                                                                               |
+| `ENV_READ_TOO_EARLY`    | (doctor, warn) an import-time `DATABASE_URL` read was detected in `src/`.                                                                                                                                      |
+| `NOT_IMPLEMENTED`       | Reserved; not currently thrown (unsupported engines fail with `CONFIG_INVALID`).                                                                                                                               |
 
 ## 13. Engines
 
