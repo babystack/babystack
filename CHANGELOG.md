@@ -5,6 +5,8 @@ All notable changes to babystack are recorded here, in the
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-09
+
 ### Added
 
 - **@babystack/core:** the error code `CONFIG_NOT_FOUND`.
@@ -20,6 +22,8 @@ All notable changes to babystack are recorded here, in the
 - **@babystack/vitest:** the `vitest` peer dependency is now `>=4`, the major CI tests (it was `>=2`, but no
   earlier major was ever tested). Projects on Vitest 2 or 3 stay on 0.1.x.
 - **@babystack/runtime:** `provisionStack` also returns `removeRunCache()`, which deletes the run's seed-dump folder.
+- **All packages:** each package README now explains how it works, what it stores and where, and every error it can raise, with links that work on npmjs.com.
+- **@babystack/runtime:** the two `CONFIG_INVALID` messages now say what is supported ("Exactly one service is supported; got N." / "Only the 'mysql' engine is supported; service "<name>" is '<engine>'.") instead of naming an internal planning phase; the error code is unchanged. Type comments in **@babystack/core**, **@babystack/docker** and **@babystack/vitest** were reworded the same way.
 
 ### Fixed
 

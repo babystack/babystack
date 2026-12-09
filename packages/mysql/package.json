@@ -1,6 +1,6 @@
 {
   "name": "@babystack/mysql",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "babystack real-MySQL engine adapter — provision, build a seeded mysqldump baseline, hand each worker a fresh leased database.",
   "license": "Apache-2.0",
