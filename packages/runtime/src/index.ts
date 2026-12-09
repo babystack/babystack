@@ -132,13 +132,18 @@ function resolveConfigPath(configPath?: string): string {
 export async function loadConfig(configPath?: string): Promise<BabystackConfig> {
   const abs = resolveConfigPath(configPath)
   // Check existence first so a config that itself imports a missing module is not reported as not-found.
-  await access(abs).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== 'ENOENT') return
-    throw new BabystackError(
-      'CONFIG_NOT_FOUND',
-      `No babystack config at ${abs}. Run from the folder that holds babystack.config.ts, or set BABYSTACK_CONFIG (or pass the path) to point at it.`,
-    )
-  })
+  // Any other access error (a permission problem, say) is left for the import below to report.
+  try {
+    await access(abs)
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    if (code === 'ENOENT' || code === 'ENOTDIR') {
+      throw new BabystackError(
+        'CONFIG_NOT_FOUND',
+        `No babystack config at ${abs}. Run from the folder that holds babystack.config.ts, or set BABYSTACK_CONFIG (or pass the path) to point at it.`,
+      )
+    }
+  }
   const mod = (await import(pathToFileURL(abs).href)) as { default?: BabystackConfig }
   if (mod.default === undefined) {
     throw new BabystackError('CONFIG_INVALID', `${abs} must default-export defineConfig({ ... }).`)

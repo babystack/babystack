@@ -114,11 +114,15 @@ describe('baby --json failures', () => {
       ok: boolean
       code: string
       error: string
-      checks: { name: string; ok: boolean }[]
+      checks: { name: string; ok: boolean; warn?: boolean }[]
     }
     expect(body.ok).toBe(false)
     expect(body.code).toBe('CHECKS_FAILED')
-    expect(body.error).toContain('docker')
+    const failed = body.checks
+      .filter((check) => !check.ok && check.warn !== true)
+      .map((check) => check.name)
+    expect(failed).toContain('docker')
+    expect(body.error).toBe(`failed checks: ${failed.join(', ')}`)
     expect(body.checks.find((check) => check.name === 'docker')?.ok).toBe(false)
   })
 })

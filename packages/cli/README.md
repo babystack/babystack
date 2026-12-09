@@ -129,17 +129,17 @@ a script can branch on it. `sleep` with nothing awake is not an error: it exits 
 
 ## Output, `--json` and exit codes
 
-| Command       | Human output (stdout)                                                                    | `--json` output                                                                                                  |
-| ------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `baby doctor` | a check list (`✔` ok, `⚠` warning, `✗` failure) and `all good.` or `some checks failed.` | `{"ok":…,"checks":[{"name","ok","detail","warn"?}]}` with checks `node`, `docker`, `config`, `cache`, `env-read` |
-| `baby wake`   | `baby: awake — real MySQL on <host>:<port>. …` or `baby: already awake — …`              | `{"ok":true,"alreadyRunning":…,"container":"<id>","host":"127.0.0.1","port":…}`                                  |
-| `baby home`   | `export NAME='value'` lines for `DATABASE_URL` and `MYSQL_*`, ready for `eval`           | `{"ok":true,"env":{…}}`, plus `"stale":true,"warning":"…"` when seed inputs changed                              |
-| `baby reset`  | `baby: reset — the database is back to the pristine baseline.`                           | `{"ok":true,"reset":true}`, plus `stale` and `warning` when seed inputs changed                                  |
-| `baby sleep`  | `baby: asleep — container disposed.` or `baby: nothing was awake.`                       | `{"ok":true,"disposed":<0 or 1>}`                                                                                |
+| Command       | Human output (stdout)                                                                    | `--json` output                                                                                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `baby doctor` | a check list (`✔` ok, `⚠` warning, `✗` failure) and `all good.` or `some checks failed.` | `{"ok":…,"checks":[{"name","ok","detail","warn"?}]}` with checks `node`, `docker`, `config`, `cache`, `env-read`; on a failing check also `code` and `error` |
+| `baby wake`   | `baby: awake — real MySQL on <host>:<port>. …` or `baby: already awake — …`              | `{"ok":true,"alreadyRunning":…,"container":"<id>","host":"127.0.0.1","port":…}`                                                                              |
+| `baby home`   | `export NAME='value'` lines for `DATABASE_URL` and `MYSQL_*`, ready for `eval`           | `{"ok":true,"env":{…}}`, plus `"stale":true,"warning":"…"` when seed inputs changed                                                                          |
+| `baby reset`  | `baby: reset — the database is back to the pristine baseline.`                           | `{"ok":true,"reset":true}`, plus `stale` and `warning` when seed inputs changed                                                                              |
+| `baby sleep`  | `baby: asleep — container disposed.` or `baby: nothing was awake.`                       | `{"ok":true,"disposed":<0 or 1>}`                                                                                                                            |
 
 **Exit codes:** `0` success (including usage text and `sleep` with nothing awake) · `1` any error, `baby doctor`
 with a failing check (warnings do not fail it), `home` / `reset` when nothing is awake, or an unknown command
-(which also prints the usage text). Errors print `baby: <CODE>: <message>` (a `BabystackError`) or
+(the human output also prints the usage text). Errors print `baby: <CODE>: <message>` (a `BabystackError`) or
 `baby: <message>`.
 
 With `--json` every failure prints `{"ok":false,"code":"<CODE>","error":"<message>"}`, and `code` and `error`

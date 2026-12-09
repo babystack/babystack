@@ -7,7 +7,8 @@ All notable changes to babystack are recorded here, in the
 
 ### Added
 
-- **@babystack/core:** the error code `CONFIG_NOT_FOUND`; a missing config file is reported with its path instead of a raw import error.
+- **@babystack/core:** the error code `CONFIG_NOT_FOUND`.
+- **@babystack/runtime:** a missing config file is reported as `CONFIG_NOT_FOUND`, naming the path it looked for, instead of a raw import error.
 
 ### Changed
 
