@@ -65,7 +65,10 @@ describe('MysqlAdapter — container lifecycle', () => {
     expect(instance).toEqual(provisioned)
     const run = runner.calls[0]?.argv ?? []
     expect(run).toContain('mysql:8.4')
-    expect(run).toContain('MYSQL_ROOT_PASSWORD=pw')
+    // The root password goes to `docker run` by name; its value rides in the docker process env, not argv.
+    expect(run).toContain('MYSQL_ROOT_PASSWORD')
+    expect(run.join(' ')).not.toContain('pw')
+    expect(runner.calls[0]?.options?.env?.MYSQL_ROOT_PASSWORD).toBe('pw')
     expect(run).toContain('babystack.run=r1')
     expect(run).toContain('127.0.0.1::3306')
   })

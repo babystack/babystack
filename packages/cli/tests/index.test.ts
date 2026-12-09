@@ -64,6 +64,31 @@ describe('readsEnvTooEarly (doctor heuristic)', () => {
   it('does NOT flag source that never touches DATABASE_URL', () => {
     expect(readsEnvTooEarly('export const x = 1')).toBe(false)
   })
+
+  it('flags a destructured read on a Windows (CRLF) line', () => {
+    expect(readsEnvTooEarly('const { DATABASE_URL } = process.env\r\n')).toBe(true)
+  })
+
+  it('does NOT flag DATABASE_URL in a comment on a Windows (CRLF) line', () => {
+    expect(readsEnvTooEarly('const timeout = 5000 // set from DATABASE_URL later\r\n')).toBe(false)
+  })
+
+  it('does NOT flag a destructure from something other than process.env', () => {
+    expect(readsEnvTooEarly('const { DATABASE_URL } = config')).toBe(false)
+  })
+
+  it('runs in linear time on long crafted lines', () => {
+    const crafted = [
+      'const {' + 'DATABASE_URL '.repeat(40_000), // quadratic before: about 12 s
+      'const {DATABASE_URL} =' + ' '.repeat(40_000),
+      '//'.repeat(40_000) + '\u2028', // the comment strip was quadratic on this
+    ]
+    for (const line of crafted) {
+      const started = performance.now()
+      readsEnvTooEarly(line)
+      expect(performance.now() - started).toBeLessThan(1000)
+    }
+  })
 })
 
 describe('doctorChecks', () => {

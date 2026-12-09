@@ -24,7 +24,11 @@ export interface ProvisionContainerOptions {
   readonly image: string
   /** Container port to publish (e.g. 3306), bound to an ephemeral 127.0.0.1 host port. */
   readonly containerPort: number
-  /** Env baked into the container (e.g. `MYSQL_ROOT_PASSWORD`). */
+  /**
+   * Env baked into the container (e.g. `MYSQL_ROOT_PASSWORD`), passed to `docker run` by name (`-e NAME`):
+   * the value travels in the docker process's own environment, never in an argv the host's process list shows.
+   * Names must not be ones the `docker` CLI itself reads (`PATH`, `HOME`, `DOCKER_*`).
+   */
   readonly env?: Readonly<Record<string, string>>
   /** Extra labels, merged with the babystack owner/run labels. */
   readonly labels?: Readonly<Record<string, string>>
@@ -67,7 +71,8 @@ export class DockerBackend {
   }
 
   /** Run a `docker …` command with the minimal docker env (never the ambient/source env). `env` merges
-   * OVER the base docker env — used to hand `docker exec -e NAME` a value to forward into a container. */
+   * OVER the base docker env — used to hand `docker run -e NAME` and `docker exec -e NAME` a value to forward
+   * into a container. */
   private docker(
     args: readonly string[],
     opts: { stdin?: string; env?: Readonly<Record<string, string>> } = {},
@@ -93,11 +98,11 @@ export class DockerBackend {
     if (options.runId !== undefined) args.push('--label', `${RUN_LABEL}=${options.runId}`)
     for (const [key, value] of Object.entries(options.labels ?? {}))
       args.push('--label', `${key}=${value}`)
-    for (const [key, value] of Object.entries(options.env ?? {})) args.push('-e', `${key}=${value}`)
+    args.push(...byName(options.env))
     // 127.0.0.1:: → loopback-only, kernel-picked free port (never a fixed 3306 that could collide).
     args.push('-p', `127.0.0.1::${options.containerPort}`, options.image)
 
-    const run = await this.docker(args)
+    const run = await this.docker(args, options.env ? { env: options.env } : {})
     if (run.code !== 0)
       throw new BabystackError('PROVISION_FAILED', `docker run failed: ${run.stderr.trim()}`)
     const id = run.stdout.trim()
@@ -180,9 +185,8 @@ export class DockerBackend {
     argv: readonly string[],
     opts: { stdin?: string; env?: Readonly<Record<string, string>> } = {},
   ): Promise<CommandResult> {
-    const envFlags = opts.env ? Object.keys(opts.env).flatMap((name) => ['-e', name]) : []
     const base = opts.stdin === undefined ? ['exec'] : ['exec', '-i']
-    return this.docker([...base, ...envFlags, id, ...argv], opts)
+    return this.docker([...base, ...byName(opts.env), id, ...argv], opts)
   }
 
   /**
@@ -256,4 +260,12 @@ function split(stdout: string): string[] {
     .split('\n')
     .map((s) => s.trim())
     .filter(Boolean)
+}
+
+/**
+ * `-e NAME` flags for each env var, never `-e NAME=value`: docker reads each value from its own process
+ * environment, which {@link DockerBackend} sets, so no value appears in an argv.
+ */
+function byName(env: Readonly<Record<string, string>> = {}): string[] {
+  return Object.keys(env).flatMap((name) => ['-e', name])
 }

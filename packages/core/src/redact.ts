@@ -17,7 +17,15 @@ export function redactSecrets(text: string, literals: readonly string[] = []): s
   }
 
   // 2. Credentials embedded in a URL: scheme://user:PASSWORD@host  →  scheme://user:***@host
-  out = out.replace(/([a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:)[^\s@]+@/gi, '$1***@')
+  //    The scheme and user are length-bounded and a password is either up to 1024 characters before an `@`,
+  //    or anything longer (redacted even with no `@`: failing closed), so a long crafted input (many
+  //    `a://b:` with no `@`) costs a bounded scan per position — linear, not quadratic. A user name over 256
+  //    characters is not matched, and a URL with a port and over 1024 characters before any space or `@` is
+  //    cut after the port (the price of failing closed).
+  out = out.replace(
+    /([a-z][a-z0-9+.-]{0,31}:\/\/[^\s:/@]{1,256}:)(?:[^\s@]{1,1024}@|[^\s@]{1025,})/gi,
+    (match, prefix: string) => `${prefix}***${match.endsWith('@') ? '@' : ''}`,
+  )
 
   // 3. key=value / key: value secret shapes (password, secret, token, api_key, access_key, …).
   out = out.replace(
@@ -33,8 +41,10 @@ export function redactSecrets(text: string, literals: readonly string[] = []): s
   out = out.replace(/\b(Bearer\s+)[A-Za-z0-9._~+/-]+=*/gi, '$1***')
 
   // 6. JSON Web Tokens (header.payload.signature). The `eyJ` prefix is base64 of `{"` — distinctive enough
-  //    to redact on sight, and JWTs routinely embed credentials/PII in the payload.
-  out = out.replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '***')
+  //    to redact on sight, and JWTs routinely embed credentials/PII in the payload. The header segment allows
+  //    no `-`, so a run like `eyJ-eyJ-…` cannot be rescanned from every `eyJ` (that made the rule quadratic).
+  //    A header encodes `-` only when its JSON holds `>` or `~`, which real headers do not.
+  out = out.replace(/\beyJ[A-Za-z0-9_]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '***')
 
   // 7. Provider tokens with a distinctive prefix (GitHub PATs, Slack). Low false-positive: the prefixes
   //    don't occur in ordinary MySQL/seed output.

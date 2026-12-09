@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>babystack — how you use it</title>
+    <title>How to use babystack: set up, test, develop, run CI and drive coding agents</title>
     <meta
       name="description"
       content="How you use babystack: describe your backend once, then every test run gets its own fresh, seeded, disposable real MySQL — zero test-code changes, plus the baby CLI for agents."
@@ -21,20 +21,36 @@
     <link rel="canonical" href="https://babystack.pages.dev/usage" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="babystack" />
-    <meta property="og:title" content="babystack — how you use it" />
+    <meta
+      property="og:title"
+      content="How to use babystack: set up, test, develop, run CI and drive coding agents"
+    />
     <meta
       property="og:description"
       content="How you use babystack: describe your backend once, then every test run gets its own fresh, seeded, disposable real MySQL — zero test-code changes, plus the baby CLI for agents."
     />
     <meta property="og:url" content="https://babystack.pages.dev/usage" />
-    <meta property="og:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="babystack — how you use it" />
+    <meta property="og:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content='babystack: a baby dolphin peeking out of a stacked box, with the line "A local baby of your production stack."'
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="How to use babystack: set up, test, develop, run CI and drive coding agents"
+    />
     <meta
       name="twitter:description"
       content="How you use babystack: describe your backend once, then every test run gets its own fresh, seeded, disposable real MySQL — zero test-code changes, plus the baby CLI for agents."
     />
-    <meta name="twitter:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
+    <meta name="twitter:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta
+      name="twitter:image:alt"
+      content='babystack: a baby dolphin peeking out of a stacked box, with the line "A local baby of your production stack."'
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -328,8 +344,8 @@ test(<span class="s">'enforces the real UNIQUE(email) constraint'</span>, <span 
             <div class="card">
               <div class="klabel">① set up · once</div>
               <p>
-                install → hand-write config (<code class="chip chip-beige">baby init</code> lands in
-                Phase 1) → <code class="chip chip-beige">baby doctor</code>
+                install → hand-write config (<code class="chip chip-beige">baby init</code> is
+                planned) → <code class="chip chip-beige">baby doctor</code>
               </p>
             </div>
             <div class="card">
@@ -378,7 +394,7 @@ test(<span class="s">'enforces the real UNIQUE(email) constraint'</span>, <span 
             </div>
             <div class="card">
               <div class="step-n">2</div>
-              <h3>Configure <span class="badge badge-later">baby init · Phase 1</span></h3>
+              <h3>Configure <span class="badge badge-later">baby init · planned</span></h3>
               <p style="margin-bottom: 14px">
                 <code class="chip chip-beige">npx baby init</code> will inspect your repo and write
                 these for you. Until then, hand-write two small files:
@@ -404,7 +420,7 @@ pool: <span class="s">'forks'</span>,</pre>
             </div>
             <div class="card">
               <div class="step-n">3</div>
-              <h3>Preflight <span class="badge badge-built">built · 0.7</span></h3>
+              <h3>Preflight <span class="badge badge-built">built</span></h3>
               <p style="margin-bottom: 14px">
                 <code class="chip chip-beige">baby doctor</code> catches friction before you run —
                 Docker reachable, Node ≥ 22, a valid config, and no import-time
@@ -429,7 +445,7 @@ $ baby doctor
           <div class="grid grid-2" style="margin-top: 32px">
             <div class="card">
               <div class="klabel">
-                ▶ run your tests <span class="badge badge-built">built · 0.4–0.5</span>
+                ▶ run your tests <span class="badge badge-built">built</span>
               </div>
               <p style="margin-bottom: 14px">
                 The whole point. Test files are <strong>untouched</strong> — babystack provisions
@@ -440,9 +456,7 @@ $ baby doctor
               >pnpm test <span class="c"># fresh · seeded · isolated real MySQL / worker · gone after</span></pre>
             </div>
             <div class="card">
-              <div class="klabel">
-                ⎇ local dev DB <span class="badge badge-built">built · 0.7</span>
-              </div>
+              <div class="klabel">⎇ local dev DB <span class="badge badge-built">built</span></div>
               <p style="margin-bottom: 14px">
                 <code class="chip chip-beige">baby home</code> hands you a disposable, seeded DB to
                 click through by hand.
@@ -479,9 +493,9 @@ $ baby doctor
           <div class="eyebrow"><span class="sq"></span> 05 · coding agents</div>
           <h2 style="margin-top: 14px">A real backend an agent can break — and undo.</h2>
           <p class="lede">
-            The same engine, CLI-first (<span class="badge badge-built">built · 0.7</span>): a
-            coding agent gets its own persistent, seeded DB it can reset between attempts — and can
-            never touch your prod. (A deeper MCP integration is Phase 2.5.)
+            The same engine, CLI-first (<span class="badge badge-built">built</span>): a coding
+            agent gets its own persistent, seeded DB it can reset between attempts — and can never
+            touch your prod. (A deeper MCP integration is planned.)
           </p>
           <pre
             class="code big"
@@ -552,25 +566,25 @@ $ baby doctor
         <div class="sec">
           <div class="eyebrow"><span class="sq"></span> 07 · today vs. intended</div>
           <h2 style="margin-top: 14px">
-            The engine is built &amp; proven; the glue lands sub-phase by sub-phase.
+            The engine is built &amp; proven; the glue lands step by step.
           </h2>
           <p class="lede">The flow above is the product experience. Here's what's real today.</p>
           <div class="grid grid-3">
             <div class="card">
               <div class="klabel">engine <span class="badge badge-built">built</span></div>
-              <p>0.1–0.3 — proven against real MySQL.</p>
+              <p>Core, Docker and MySQL — proven against real MySQL.</p>
             </div>
             <div class="card">
               <div class="klabel">
                 <code class="chip chip-beige">pnpm test</code>
                 <span class="badge badge-built">built</span>
               </div>
-              <p>Vitest wiring + parallel isolation (0.4–0.5); safety hardening (0.6).</p>
+              <p>Vitest wiring + parallel isolation; safety hardening.</p>
             </div>
             <div class="card">
               <div class="klabel">
                 <code class="chip chip-beige">baby</code> CLI
-                <span class="badge badge-built">built · 0.7</span>
+                <span class="badge badge-built">built</span>
               </div>
               <p>doctor · wake · home · reset · sleep — the operator + agent surface.</p>
             </div>
@@ -591,8 +605,8 @@ $ baby doctor
             <span class="wordmark" style="font-size: 16px">babystack</span>
           </a>
           <p class="foot-blurb">
-            Real MySQL, fresh every run — a local baby of your production stack. Seeded, disposable,
-            real backing services for tests and AI agents.
+            A local baby of your production stack. Real, seeded databases for coding-agent tasks and
+            test runs. Real MySQL today.
           </p>
         </div>
         <nav class="foot-col" aria-label="Resources">
@@ -614,7 +628,12 @@ $ baby doctor
             href="https://github.com/babystack/babystack/blob/main/LICENSE"
             >License · Apache-2.0</a
           >
-          <span class="foot-muted">npm — coming with publish</span>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://www.npmjs.com/package/babystack"
+            >npm</a
+          >
         </nav>
         <nav class="foot-col" aria-label="Community">
           <div class="foot-h">Community</div>
@@ -629,6 +648,12 @@ $ baby doctor
             rel="noopener noreferrer"
             href="https://github.com/babystack/babystack/blob/main/CONTRIBUTING.md"
             >Contributing</a
+          >
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://github.com/babystack/babystack/blob/main/CODE_OF_CONDUCT.md"
+            >Code of Conduct</a
           >
           <a
             target="_blank"

@@ -1,6 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { BabystackError } from '@babystack/core'
+import { BabystackError, type BabystackErrorCode } from '@babystack/core'
 import { DockerBackend, NodeCommandRunner, SystemClock } from '@babystack/docker'
 import {
   ensureEnv,
@@ -21,6 +21,14 @@ const ALIASES: Readonly<Record<string, Command>> = { up: 'wake', down: 'sleep', 
 
 /** The CLI's single lease key — one seeded DB per project session (what `baby reset` re-freshens). */
 const AGENT_KEY = 'agent'
+
+/**
+ * The `code` of a `--json` failure: a `BabystackError` code, or one of the CLI-only codes (not core error
+ * codes): `UNEXPECTED` for any other thrown value, `NOT_AWAKE` when nothing is running, `CHECKS_FAILED` for a
+ * failing `baby doctor`, `UNKNOWN_COMMAND` for a command that does not exist.
+ */
+type CliErrorCode =
+  BabystackErrorCode | 'UNEXPECTED' | 'NOT_AWAKE' | 'CHECKS_FAILED' | 'UNKNOWN_COMMAND'
 
 export interface RunResult {
   readonly code: number
@@ -71,26 +79,43 @@ export async function run(argv: readonly string[]): Promise<RunResult> {
       case 'sleep':
         return await sleepCommand(json)
       default:
-        return { code: 1, output: `baby: unknown command "${raw}"\n\n${HELP}` }
+        return json
+          ? jsonFailure('UNKNOWN_COMMAND', `unknown command "${raw}"`)
+          : { code: 1, output: `baby: unknown command "${raw}"\n\n${HELP}` }
     }
   } catch (error) {
-    const message =
-      error instanceof BabystackError
-        ? `${error.code}: ${error.message}`
-        : ((error as Error)?.message ?? String(error))
-    return {
-      code: 1,
-      output: json ? asJsonText({ ok: false, error: message }) : `baby: ${message}\n`,
+    if (error instanceof BabystackError) {
+      return failure(json, error.code, error.message, `${error.code}: ${error.message}`)
     }
+    const message = (error as { message?: unknown } | null)?.message
+    return failure(json, 'UNEXPECTED', typeof message === 'string' ? message : String(error))
   }
 }
 
+/** The one shape of a `--json` failure: `{ ok: false, code, error, ...extra }`, exit code 1. */
+function jsonFailure(
+  code: CliErrorCode,
+  message: string,
+  extra: Record<string, unknown> = {},
+): RunResult {
+  return { code: 1, output: asJsonText({ ok: false, code, error: message, ...extra }) }
+}
+
+/**
+ * The one builder of every failure. `--json`: `{ ok: false, code, error }` with the bare message; human:
+ * `baby: <humanText>` (defaults to the message). Exit code is always 1.
+ */
+function failure(
+  json: boolean,
+  code: CliErrorCode,
+  message: string,
+  humanText: string = message,
+): RunResult {
+  return json ? jsonFailure(code, message) : { code: 1, output: `baby: ${humanText}\n` }
+}
+
 function notAwake(json: boolean): RunResult {
-  const message = 'nothing is awake — run `baby wake` first'
-  return {
-    code: 1,
-    output: json ? asJsonText({ ok: false, error: message }) : `baby: ${message}\n`,
-  }
+  return failure(json, 'NOT_AWAKE', 'nothing is awake — run `baby wake` first')
 }
 
 async function wakeCommand(json: boolean, rebuild: boolean): Promise<RunResult> {
@@ -216,7 +241,11 @@ export async function doctorChecks(
 async function doctor(json: boolean): Promise<RunResult> {
   const checks = await doctorChecks()
   const failed = checks.some((c) => !c.ok && c.warn !== true)
-  if (json) return { code: failed ? 1 : 0, output: asJsonText({ ok: !failed, checks }) }
+  if (json) {
+    if (!failed) return { code: 0, output: asJsonText({ ok: true, checks }) }
+    const names = checks.filter((c) => !c.ok && c.warn !== true).map((c) => c.name)
+    return jsonFailure('CHECKS_FAILED', `failed checks: ${names.join(', ')}`, { checks })
+  }
   const mark = (c: Check): string => (c.ok ? '✔' : c.warn ? '⚠' : '✗')
   const lines = checks.map((c) => `  ${mark(c)} ${c.name.padEnd(9)} ${c.detail}`)
   return {
@@ -271,13 +300,27 @@ async function baselineCacheCheck(): Promise<Check> {
 // a read buried inside multi-line call arguments (that needs a parser) — see docs/guide/getting-started.md.
 const ASSIGN_READ =
   /^(?:export\s+)?(?:const|let|var)\s+\w+\s*=(?![ \t]*(?:async\b|function\b|\([^)]*\)\s*=>|[\w$]+\s*=>))[^\n]*\bDATABASE_URL\b/
-const DESTRUCTURE_READ =
-  /^(?:export\s+)?(?:const|let|var)\s*\{[^}]*\bDATABASE_URL\b[^}]*\}\s*=\s*[^\n]*\bprocess\.env\b/
+// `const { … } = <rest>`: one linear match; the DATABASE_URL and process.env tests run on its parts, so no two
+// open-ended repeats compete for the same characters (which made the old single pattern quadratic).
+const DESTRUCTURE = /^(?:export\s+)?(?:const|let|var)\s*\{([^}]*)\}\s*=([^\n]*)/
+const destructuresEnvTooEarly = (line: string): boolean => {
+  const match = DESTRUCTURE.exec(line)
+  return (
+    match !== null &&
+    /\bDATABASE_URL\b/.test(match[1] ?? '') &&
+    /\bprocess\.env\b/.test(match[2] ?? '')
+  )
+}
+/** The line with any `//` comment removed (indexOf, not a regex, so a long line stays linear). */
+const withoutLineComment = (line: string): string => {
+  const start = line.indexOf('//')
+  return start === -1 ? line : line.slice(0, start)
+}
 export function readsEnvTooEarly(source: string): boolean {
   return source
     .split('\n')
-    .map((line) => line.replace(/\/\/.*$/, '')) // ignore line-comment text (avoids false positives)
-    .some((line) => ASSIGN_READ.test(line) || DESTRUCTURE_READ.test(line))
+    .map(withoutLineComment) // ignore line-comment text (avoids false positives)
+    .some((line) => ASSIGN_READ.test(line) || destructuresEnvTooEarly(line))
 }
 
 async function envReadCheck(): Promise<Check> {
