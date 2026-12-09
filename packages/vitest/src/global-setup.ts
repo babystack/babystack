@@ -1,5 +1,5 @@
 import type { CleanupMode } from '@babystack/runtime'
-import { provisionStack, removeRunCache } from '@babystack/runtime'
+import { provisionStack } from '@babystack/runtime'
 import type { Stack } from '@babystack/core'
 import type { ProvidedContext } from 'vitest'
 import './provided'
@@ -13,14 +13,15 @@ interface GlobalSetupContext {
 /**
  * Tear the stack down honoring `test.cleanup`. 'keep' leaves the container up for inspection; 'destroy'
  * (the default) disposes. ('keep-on-failure' needs a run-result hook Vitest's globalSetup teardown doesn't
- * provide — it currently falls through to dispose.) Either way the run's seed-dump folder is removed: the
- * data lives in the container, and nothing reads the dump after the run. Exported so both branches are
- * unit-testable without a real Docker teardown.
+ * provide — it currently falls through to dispose.) Either way the run's seed-dump folder is then removed:
+ * the data lives in the container, and nothing reads the dump after the run. A dispose error propagates; a
+ * failed removal only warns and never replaces it. Exported so both branches are unit-testable without a
+ * real Docker teardown.
  */
 export async function teardown(
   stack: Stack,
   cleanup: CleanupMode,
-  runCacheDir: string,
+  removeRunCache: () => Promise<void>,
 ): Promise<void> {
   try {
     if (cleanup === 'keep') {
@@ -31,7 +32,13 @@ export async function teardown(
       await stack.dispose()
     }
   } finally {
-    await removeRunCache(runCacheDir)
+    try {
+      await removeRunCache()
+    } catch {
+      console.warn(
+        'babystack: could not remove the seed-dump folder under .babystack/cache/runs/; a later run removes it once it is a day old and its container is gone.',
+      )
+    }
   }
 }
 
@@ -44,7 +51,7 @@ export async function teardown(
 export default async function babystackGlobalSetup({
   provide,
 }: GlobalSetupContext): Promise<() => Promise<void>> {
-  const { stack, cleanup, runCacheDir } = await provisionStack()
+  const { stack, cleanup, removeRunCache } = await provisionStack()
   provide('babystack', { instance: stack.instance, baseline: stack.baseline })
-  return () => teardown(stack, cleanup, runCacheDir)
+  return () => teardown(stack, cleanup, removeRunCache)
 }

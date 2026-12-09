@@ -402,7 +402,7 @@ Deliberately narrow: this release focuses on the MySQL + Vitest path. Not yet su
 - **Per-file (not per-test) reset.** `truncate` is not supported.
 - **You must gitignore `.babystack/` yourself** (no `baby init` to do it). The cached `dump.sql` contains
   your full seed data in plaintext — don't commit it. A Vitest run removes its own dump when it ends, and
-  removes dumps left by interrupted runs once they are a day old.
+  a later run removes dumps left by interrupted runs once they are a day old and their container is gone.
 - **Fidelity caveats.** It's a real `mysql:8.4`, but a fresh single host connected as **root** (not prod
   grants — can mask permission bugs), with no replication, and possibly a different version/`sql_mode`/
   collation than prod. Pin `image` (and later a `my.cnf`) to match production. babystack also tests against

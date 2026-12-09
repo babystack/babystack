@@ -86,7 +86,7 @@ The directory layout under `.babystack/cache` depends on who is calling (this is
 
 ```
 .babystack/cache/
-  runs/<runId>/baselines/<service>/dump.sql                    Vitest path: one directory per test run
+  runs/<runId>/baselines/<service>/dump.sql                    Vitest path: one directory per test run, removed when the run ends
   projects/<projectId>/baselines/<service>/dump.sql            CLI path: one directory per project
   projects/<projectId>/baselines/<service>/baseline.json       CLI path: reload + reuse metadata
 ```

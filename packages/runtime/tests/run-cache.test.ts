@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, symlink, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { BabystackConfig } from '@babystack/core'
@@ -14,32 +14,37 @@ vi.mock('@babystack/docker', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   class AvailableDocker {
     isAvailable = async (): Promise<boolean> => true
+    find = async (): Promise<string[]> => []
   }
   return { ...actual, DockerBackend: AvailableDocker }
 })
 
-import {
-  provisionStack,
-  removeRunCache,
-  RUN_CACHE_MAX_AGE_MS,
-  sweepStaleRunCaches,
-} from '../src/index'
+import { provisionStack } from '../src/index'
+import { sweepStaleRunCaches } from '../src/run-cache'
 
 // Every path these tests delete lives under a mkdtemp folder they create.
 
-const HOUR = 60 * 60 * 1000
+const DAY = 24 * 60 * 60 * 1000
+let base: string
 let root: string
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'babystack-runs-'))
+  base = await mkdtemp(join(tmpdir(), 'babystack-runs-'))
+  root = join(base, 'runs')
+  await mkdir(root)
 })
 afterEach(async () => {
   vi.restoreAllMocks()
-  await rm(root, { recursive: true, force: true })
+  await rm(base, { recursive: true, force: true })
 })
 
-async function runFolder(name: string, ageMs: number, nowMs: number): Promise<string> {
-  const dir = join(root, name)
+async function runFolder(
+  name: string,
+  ageMs: number,
+  nowMs: number,
+  parent = root,
+): Promise<string> {
+  const dir = join(parent, name)
   await mkdir(join(dir, 'baselines'), { recursive: true })
   await writeFile(join(dir, 'baselines', 'dump.sql'), 'INSERT INTO t VALUES (1);')
   const when = new Date(nowMs - ageMs)
@@ -47,57 +52,125 @@ async function runFolder(name: string, ageMs: number, nowMs: number): Promise<st
   return dir
 }
 
+const notLive = async (_runId?: string): Promise<boolean> => false
+const sweep = (
+  nowMs: number,
+  isRunLive: (runId: string) => Promise<boolean> = notLive,
+): Promise<void> => sweepStaleRunCaches({ nowMs, isRunLive, root })
+
 describe('sweepStaleRunCaches', () => {
-  it('removes a run folder older than 24 hours and keeps a fresh one', async () => {
+  it('removes an old run folder whose container is gone', async () => {
     const now = Date.now()
-    await runFolder('bs_old', RUN_CACHE_MAX_AGE_MS + HOUR, now)
-    await runFolder('bs_fresh', HOUR, now)
-    await sweepStaleRunCaches(now, root)
-    expect(await readdir(root)).toEqual(['bs_fresh'])
+    await runFolder('bs_aaaaaaaaaaaa', DAY + 1000, now)
+    await sweep(now)
+    expect(await readdir(root)).toEqual([])
   })
 
-  it('ignores a plain file even when it is old', async () => {
+  it('keeps an old run folder whose container is still running', async () => {
     const now = Date.now()
-    const file = join(root, 'notes.txt')
+    await runFolder('bs_aaaaaaaaaaaa', DAY + 1000, now)
+    await sweep(now, async (id) => id === 'bs_aaaaaaaaaaaa')
+    expect(await readdir(root)).toEqual(['bs_aaaaaaaaaaaa'])
+  })
+
+  it('keeps the folder when the liveness check throws', async () => {
+    const now = Date.now()
+    await runFolder('bs_aaaaaaaaaaaa', DAY + 1000, now)
+    await sweep(now, async () => {
+      throw new Error('docker unreachable')
+    })
+    expect(await readdir(root)).toEqual(['bs_aaaaaaaaaaaa'])
+  })
+
+  it('keeps a folder that is exactly 24 hours old', async () => {
+    const now = Date.now()
+    await runFolder('bs_aaaaaaaaaaaa', DAY, now)
+    await sweep(now)
+    expect(await readdir(root)).toEqual(['bs_aaaaaaaaaaaa'])
+  })
+
+  it('removes a folder that is 24 hours and 1 ms old', async () => {
+    const now = Date.now()
+    await runFolder('bs_aaaaaaaaaaaa', DAY + 1, now)
+    await sweep(now)
+    expect(await readdir(root)).toEqual([])
+  })
+
+  it('keeps an old folder whose name is not a run id', async () => {
+    const now = Date.now()
+    await runFolder('projects', 3 * DAY, now)
+    await sweep(now)
+    expect(await readdir(root)).toEqual(['projects'])
+  })
+
+  it('leaves a symlink to a directory and its target untouched', async () => {
+    const now = Date.now()
+    const target = await runFolder('bs_bbbbbbbbbbbb', 3 * DAY, now, join(base, 'outside-parent'))
+    await symlink(target, join(root, 'bs_aaaaaaaaaaaa'))
+    await sweep(now)
+    expect(await readdir(root)).toEqual(['bs_aaaaaaaaaaaa'])
+    expect(await readdir(join(target, 'baselines'))).toEqual(['dump.sql'])
+  })
+
+  it('ignores a plain file named like a run id', async () => {
+    const now = Date.now()
+    const file = join(root, 'bs_aaaaaaaaaaaa')
     await writeFile(file, 'x')
-    const old = new Date(now - 3 * RUN_CACHE_MAX_AGE_MS)
+    const old = new Date(now - 3 * DAY)
     await utimes(file, old, old)
-    await sweepStaleRunCaches(now, root)
-    expect(await readdir(root)).toEqual(['notes.txt'])
+    await sweep(now)
+    expect(await readdir(root)).toEqual(['bs_aaaaaaaaaaaa'])
   })
 
   it('tolerates a missing runs folder', async () => {
-    await expect(sweepStaleRunCaches(Date.now(), join(root, 'absent'))).resolves.toBeUndefined()
+    await expect(
+      sweepStaleRunCaches({ nowMs: Date.now(), isRunLive: notLive, root: join(base, 'absent') }),
+    ).resolves.toBeUndefined()
+  })
+
+  it('keeps processing the rest when one folder fails', async () => {
+    const now = Date.now()
+    await runFolder('bs_aaaaaaaaaaaa', 2 * DAY, now)
+    await runFolder('bs_bbbbbbbbbbbb', 2 * DAY, now)
+    await sweep(now, async (id) => {
+      if (id === 'bs_aaaaaaaaaaaa') throw new Error('boom')
+      return false
+    })
+    expect(await readdir(root)).toEqual(['bs_aaaaaaaaaaaa'])
   })
 })
 
-describe('removeRunCache', () => {
-  it('removes a run folder and refuses a path outside the runs folder', async () => {
-    const dir = await runFolder('bs_one', 0, Date.now())
-    await removeRunCache(dir, root)
-    expect(await readdir(root)).toEqual([])
-    await expect(removeRunCache(join(root, '..'), root)).rejects.toThrow(/not a run folder/)
-    await expect(removeRunCache(root, root)).rejects.toThrow(/not a run folder/)
-  })
-})
-
-describe('provisionStack', () => {
+describe('provisionStack run folder', () => {
   const config = {
     services: { db: { engine: 'mysql', baseline: { build: ['true'] } } },
   } as unknown as BabystackConfig
+  let runs: string
 
-  it('removes the run folder and rethrows when provisioning fails', async () => {
-    vi.spyOn(process, 'cwd').mockReturnValue(root)
-    createStackMock.mockRejectedValueOnce(new Error('boom'))
-    await expect(provisionStack(config)).rejects.toThrow('boom')
-    expect(await readdir(join(root, '.babystack', 'cache', 'runs'))).toEqual([])
+  beforeEach(() => {
+    vi.spyOn(process, 'cwd').mockReturnValue(base)
+    runs = join(base, '.babystack', 'cache', 'runs')
   })
 
-  it('returns the run folder it created when provisioning succeeds', async () => {
-    vi.spyOn(process, 'cwd').mockReturnValue(root)
-    createStackMock.mockResolvedValueOnce({ instance: {}, baseline: {} })
-    const { runCacheDir } = await provisionStack(config)
-    expect(await readdir(join(root, '.babystack', 'cache', 'runs'))).toHaveLength(1)
-    expect(runCacheDir).toContain(join(root, '.babystack', 'cache', 'runs', 'bs_'))
+  it('sweeps old run folders with no live container before provisioning', async () => {
+    await runFolder('bs_cccccccccccc', 3 * DAY, Date.now(), runs)
+    createStackMock.mockResolvedValueOnce({})
+    await provisionStack(config)
+    expect(await readdir(runs)).not.toContain('bs_cccccccccccc')
+  })
+
+  it('removes its folder and rethrows when provisioning fails', async () => {
+    createStackMock.mockRejectedValueOnce(new Error('boom'))
+    await expect(provisionStack(config)).rejects.toThrow('boom')
+    expect(await readdir(runs)).toEqual([])
+  })
+
+  it('returns a removeRunCache that deletes exactly its folder even after the cwd changes', async () => {
+    createStackMock.mockResolvedValueOnce({})
+    await runFolder('bs_dddddddddddd', 0, Date.now(), runs)
+    const { removeRunCache } = await provisionStack(config)
+    expect(await readdir(runs)).toHaveLength(2)
+    vi.spyOn(process, 'cwd').mockReturnValue(tmpdir())
+    await removeRunCache()
+    expect(await readdir(runs)).toEqual(['bs_dddddddddddd'])
   })
 })
