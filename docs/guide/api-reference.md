@@ -209,8 +209,11 @@ print the usage text and exit `0`. There is no per-command help: the first argum
 `baby: unknown command "<x>"` and the usage text, and exits `1`.
 
 **Failures.** A `BabystackError` prints as `baby: <CODE>: <message>`; any other error as `baby: <message>`;
-with `--json`, as `{"ok":false,"error":"…"}`. `home` and `reset` with nothing running fail with
-``nothing is awake — run `baby wake` first``. `baby doctor` exits `1` when any non-warning check fails.
+with `--json`, as `{"ok":false,"code":"<CODE>","error":"<message>"}`: `code` is always present and `error` is the
+message without the code prefix. `code` is a `BabystackError` code (section 12), `NOT_AWAKE` when `home` or `reset`
+finds nothing running (message ``nothing is awake — run `baby wake` first``; human output `baby: <message>`), or
+`UNEXPECTED` for any failure that is not a `BabystackError` (a CLI-only value, not in `BabystackErrorCode`).
+`baby doctor` exits `1` when any non-warning check fails.
 
 ## 11. Environment variables
 
@@ -247,6 +250,10 @@ with `--json`, as `{"ok":false,"error":"…"}`. `home` and `reset` with nothing 
 | `DISPOSE_FAILED`        | Teardown failed.                                                                                                                                                                                               |
 | `ENV_READ_TOO_EARLY`    | (doctor, warn) an import-time `DATABASE_URL` read was detected in `src/`.                                                                                                                                      |
 | `NOT_IMPLEMENTED`       | Reserved; not currently thrown (unsupported engines fail with `CONFIG_INVALID`).                                                                                                                               |
+| `NOT_AWAKE`             | (CLI) `baby home` / `baby reset` found nothing running. Reported in `--json` failures; the library does not throw it.                                                                                          |
+
+The CLI's `--json` failures (section 10) add one more `code`, `UNEXPECTED`, for any failure that is not a
+`BabystackError`. It exists only in the CLI and is not part of `BabystackErrorCode`.
 
 ## 13. Engines
 

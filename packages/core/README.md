@@ -167,7 +167,8 @@ Other behaviour worth knowing:
   that do I/O, and are listed in the
   [error table of the API reference](https://github.com/babystack/babystack/blob/main/docs/guide/api-reference.md#12-error-codes).
   `ENV_READ_TOO_EARLY` is the name of a `baby doctor` warning and is never thrown; `NOT_IMPLEMENTED` is
-  reserved and not thrown today.
+  reserved and not thrown today; `NOT_AWAKE` is reported by `baby home` / `baby reset` in `--json` failures
+  when nothing is running, and the library does not throw it.
 
 ## Related documents
 

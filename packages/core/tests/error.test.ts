@@ -16,4 +16,9 @@ describe('BabystackError', () => {
     const err = new BabystackError('BASELINE_BUILD_FAILED', 'wrap', { cause })
     expect(err.cause).toBe(cause)
   })
+
+  it('NOT_AWAKE: is a valid code for the CLI to report when nothing is running', () => {
+    const err = new BabystackError('NOT_AWAKE', 'nothing is awake')
+    expect(err.code).toBe('NOT_AWAKE')
+  })
 })

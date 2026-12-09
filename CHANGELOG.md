@@ -8,6 +8,11 @@ All notable changes to babystack are recorded here, in the
 ### Changed
 
 - Releases are now published from a pushed version tag, with npm provenance.
+- **@babystack/cli:** `baby --json` failures now report `{ "ok": false, "code": "<CODE>", "error": "<message>" }`: the error code is its own field instead of a prefix of `error`, failures that are not babystack errors report `UNEXPECTED`, and "nothing is awake" reports `NOT_AWAKE`.
+
+### Added
+
+- **@babystack/core:** the error code `NOT_AWAKE`.
 
 ## [0.1.0] — 2026-07-21
 

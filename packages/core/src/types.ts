@@ -119,6 +119,7 @@ export type BabystackErrorCode =
   | 'DISPOSE_FAILED'
   | 'ENV_READ_TOO_EARLY'
   | 'NOT_IMPLEMENTED'
+  | 'NOT_AWAKE'
 
 /** Typed error: callers branch on `code`, never on a thrown message string. */
 export class BabystackError extends Error {

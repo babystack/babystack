@@ -1,6 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { BabystackError } from '@babystack/core'
+import { BabystackError, type BabystackErrorCode } from '@babystack/core'
 import { DockerBackend, NodeCommandRunner, SystemClock } from '@babystack/docker'
 import {
   ensureEnv,
@@ -21,6 +21,12 @@ const ALIASES: Readonly<Record<string, Command>> = { up: 'wake', down: 'sleep', 
 
 /** The CLI's single lease key — one seeded DB per project session (what `baby reset` re-freshens). */
 const AGENT_KEY = 'agent'
+
+/**
+ * The `code` of a `--json` failure: a `BabystackError` code, or `UNEXPECTED` for any other thrown value.
+ * `UNEXPECTED` exists only in the CLI; it is not a core error code.
+ */
+export type CliErrorCode = BabystackErrorCode | 'UNEXPECTED'
 
 export interface RunResult {
   readonly code: number
@@ -74,23 +80,31 @@ export async function run(argv: readonly string[]): Promise<RunResult> {
         return { code: 1, output: `baby: unknown command "${raw}"\n\n${HELP}` }
     }
   } catch (error) {
-    const message =
-      error instanceof BabystackError
-        ? `${error.code}: ${error.message}`
-        : ((error as Error)?.message ?? String(error))
-    return {
-      code: 1,
-      output: json ? asJsonText({ ok: false, error: message }) : `baby: ${message}\n`,
+    if (error instanceof BabystackError) {
+      return failure(json, error.code, error.message, `${error.code}: ${error.message}`)
     }
+    return failure(json, 'UNEXPECTED', (error as Error)?.message ?? String(error))
+  }
+}
+
+/**
+ * The one builder of every failure. `--json`: `{ ok: false, code, error }` with the bare message; human:
+ * `baby: <humanText>` (defaults to the message). Exit code is always 1.
+ */
+function failure(
+  json: boolean,
+  code: CliErrorCode,
+  message: string,
+  humanText: string = message,
+): RunResult {
+  return {
+    code: 1,
+    output: json ? asJsonText({ ok: false, code, error: message }) : `baby: ${humanText}\n`,
   }
 }
 
 function notAwake(json: boolean): RunResult {
-  const message = 'nothing is awake — run `baby wake` first'
-  return {
-    code: 1,
-    output: json ? asJsonText({ ok: false, error: message }) : `baby: ${message}\n`,
-  }
+  return failure(json, 'NOT_AWAKE', 'nothing is awake — run `baby wake` first')
 }
 
 async function wakeCommand(json: boolean, rebuild: boolean): Promise<RunResult> {
