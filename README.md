@@ -7,11 +7,9 @@
 
 # babystack
 
-**Real MySQL, fresh every run — a local baby of your production stack.**
+**A local baby of your production stack.**
 
-_Every test run and every AI-agent session gets its own private, seeded, disposable copy of the **real**
-services your app uses — spun up in Docker, injected as env vars, thrown away after. No shared dev DB, no
-mocks, no lifecycle code in your tests._
+_Give every coding-agent task its own real, seeded database, with an undo button. Your test suite gets the same, with zero test code. Real MySQL today._
 
 [![npm](https://img.shields.io/npm/v/babystack)](https://www.npmjs.com/package/babystack)
 [![CI](https://github.com/babystack/babystack/actions/workflows/ci.yml/badge.svg)](https://github.com/babystack/babystack/actions/workflows/ci.yml)
@@ -46,9 +44,9 @@ mocks, no lifecycle code in your tests._
 
 ## The pitch
 
-You describe your backend **once** — the real MySQL, Redis, an S3-compatible store, the AWS bits — in a
-single config file. babystack provisions those **real engines** in Docker, seeds them into a reusable
-baseline, hands each test (or AI agent) its own fresh, isolated copy over a normal connection string, and
+You describe your backend **once**, in a single config file. Today that means real MySQL; Redis,
+an S3-compatible store and the AWS slice (via LocalStack) are planned. babystack provisions the **real
+engine** in Docker, seeds it into a reusable baseline, hands each test (or AI agent) its own fresh, isolated copy over a normal connection string, and
 disposes of it afterward. Your test code doesn't change: it just reads `process.env.DATABASE_URL`, exactly
 like production.
 
@@ -144,8 +142,9 @@ vitest teardown
 ## Why not just Testcontainers or Docker Compose?
 
 - **Testcontainers** gives you raw disposable containers **from inside your test code**, and has no MySQL
-  snapshot/reset at all. babystack is **config-first (zero lifecycle code in tests)**, unifies your
-  **whole stack** (incl. the AWS slice via LocalStack), and owns the seed → baseline → reset lifecycle.
+  snapshot/reset at all. babystack is **config-first (zero lifecycle code in tests)**, is built to unify your
+  **whole stack** (MySQL is the only engine that ships today; Redis, S3-compatible storage and the AWS
+  slice via LocalStack are planned), and owns the seed → baseline → reset lifecycle.
 - **Docker Compose** runs static services. No named baselines, no per-run reset, no runner injection, no
   invalidation, no seeding lifecycle.
 
@@ -172,8 +171,9 @@ over real engines) powers two surfaces:
 
 ## Principle: orchestrate & delegate, never emulate
 
-- **Orchestrate** the real engine (real MySQL, Redis, MinIO=real S3 server) and manage its lifecycle.
-- **Delegate** to LocalStack for AWS services with no real local engine (Lambda, SNS, SQS, …).
+- **Orchestrate** the real engine (real MySQL today; Redis and MinIO, a real S3 server, are planned) and
+  manage its lifecycle.
+- **Delegate** to LocalStack, planned, for AWS services with no real local engine (Lambda, SNS, SQS, …).
 - **Never emulate** — we never reimplement MySQL/S3/AWS ourselves. A fake gives false confidence.
 
 ## Where babystack sits (the fidelity spectrum)
@@ -184,12 +184,12 @@ Ways to test against a backend, worst → best fidelity — and what each one st
 | --------------------------------------------- | ------------------------------------------------ | ------------------------ | ---------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | **1. Mocks / stubs**                          | fake in-process                                  | lowest                   | none                   | all real behavior — constraints, transactions, SQL errors, concurrency | hand-rolled, MSW                                                                                                       |
 | **2. Emulators**                              | reimplement the cloud API locally                | medium (can drift)       | none, offline          | engine + managed quirks the reimplementation misses                    | LocalStack, Azurite, fake-gcs; vendor-official (higher fidelity): DynamoDB Local, Cosmos / Spanner / Pub-Sub emulators |
-| **3. Real OSS engine, local — babystack**     | run the actual engine, seeded + disposable       | high (to the OSS engine) | none, offline          | managed-variant divergence (Aurora ≠ Postgres, DocumentDB ≠ Mongo)     | real MySQL/Postgres/Redis/Mongo in Docker                                                                              |
+| **3. Real OSS engine, local — babystack**     | run the actual engine, seeded + disposable       | high (to the OSS engine) | none, offline          | managed-variant divergence (Aurora ≠ Postgres, DocumentDB ≠ Mongo)     | real engines in Docker; MySQL ships today                                                                              |
 | **4. Real managed service, ephemeral**        | spin the actual managed service, tear down after | highest                  | $$, real creds, online | slow, costly; needs an account + orphan-resource cleanup               | Terratest, ephemeral-env platforms                                                                                     |
 | **5. Real managed service, shared (staging)** | the actual service, long-lived                   | highest                  | $$, creds              | not isolated or disposable; shared-state flakiness                     | your staging account                                                                                                   |
 
-babystack lives at **layer 3** — the real engine, locally, seeded and disposable — and delegates to **layer
-2** (LocalStack, DynamoDB Local, …) for cloud services with no local engine. It deliberately does **not** do
+babystack lives at **layer 3** — the real engine, locally, seeded and disposable — and plans to delegate to
+**layer 2** (LocalStack, DynamoDB Local, …) for cloud services with no local engine. It deliberately does **not** do
 layer 4: no cloud account, no credentials, no bill. The tradeoff is honest — layer 3 tests your app against
 the real **open-source** engine, not a managed variant's proprietary internals (see below).
 

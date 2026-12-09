@@ -275,10 +275,11 @@ boundary in this pipeline is publishing power: `publish` runs no repository code
 scan is not that boundary. It catches honest mistakes (a private name or an internal document id left in a comment or
 a sourcemap), and the needles are names, never credentials. Moving it to a job that installs nothing would not keep
 dependency code away from the build output it reads, or from CI's copy of the needles, so it would buy nothing. If
-that is ever revisited, change it here, in the template, so every project moves together.
+that is ever revisited, change this section and the comments in `release.yml` together.
 
-Where the scans run: none on a commit or a push. On each pull request, CI runs the committed-files check (a
-fraction of a second). At release, `verify` scans the committed files again and then the package contents.
+Where the scans run: not in the commit hook, and not on a push to a branch. CI runs the committed-files check on every
+pull request and every push to `main` (a fraction of a second, inside `test:release`), and `pnpm run check` runs it
+locally. At release, `verify` scans the committed files again and then the package contents.
 
 ## A manual run
 
@@ -339,6 +340,7 @@ Configured once, outside the repository; documented here so the pipeline can be 
   gh api -X PUT repos/babystack/babystack/environments/release --input - <<'EOF'
   {
     "prevent_self_review": false,
+    "can_admins_bypass": false,
     "reviewers": [{ "type": "User", "id": <reviewer-user-id> }],
     "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true }
   }
@@ -353,8 +355,9 @@ Configured once, outside the repository; documented here so the pipeline can be 
   leave "Prevent self-review" off, the maintainer who pushes the tag can approve it; turn it on when someone else
   reviews. Read the result back with
   `gh api repos/babystack/babystack/environments/release/deployment-branch-policies`, which must list one entry,
-  `"name": "v*.*.*"`, `"type": "tag"`. A manual run on a branch is refused by the environment: do not add a branch to
-  the policy, and dry-run from a tag instead.
+  `"name": "v*.*.*"`, `"type": "tag"`, and
+  `gh api repos/babystack/babystack/environments/release --jq .can_admins_bypass`, which must be false. A manual run on
+  a branch is refused by the environment: do not add a branch to the policy, and dry-run from a tag instead.
 
 - `main` **branch-protected**: pull requests required, the CI checks required, force-pushes and deletions blocked,
   and administrators included.
@@ -450,4 +453,4 @@ This path publishes **without provenance** (there is no workflow identity to att
 | `github-release` fails at `verify-published`                                       | The registry has not caught up (the script polls each package for about a minute and a half: 8 tries, 12 s apart), or a package is missing or unattested. Use "Re-run failed jobs", which skips the green `verify` and `publish`. A full re-run stops at the already-on-the-registry guard, by design.                                                      |
 | `gh release create` failed after a successful publish                              | Use "Re-run failed jobs". If the Release must be made by hand: `node ./scripts/changelog-section.mjs v<version> > notes.md`, then `gh release create v<version> --title v<version> --notes-file notes.md --verify-tag`.                                                                                                                                     |
 | A publish logs `PUT 200` but `npm view` returns 404 for minutes                    | npm acknowledges on the write path and serves reads from a replica that lags. The publish succeeded; confirm with `npm access get status <pkg>`.                                                                                                                                                                                                            |
-| `npm i <package>` cannot resolve a sibling at `X.Y.Z`                              | The family is mid-publish or a package was published alone. The packages are published together and pin each other; wait for the run to finish.                                                                                                                                                                                                             |
+| `npm i <package>` cannot resolve another package of the family at `X.Y.Z`          | The family is mid-publish or a package was published alone. The packages are published together and pin each other; wait for the run to finish.                                                                                                                                                                                                             |
