@@ -54,4 +54,17 @@ describe('redactSecrets', () => {
   it('leaves non-secret text untouched', () => {
     expect(redactSecrets('table `users` does not exist')).toBe('table `users` does not exist')
   })
+
+  it('redacts URL credentials in linear time on a long crafted input', () => {
+    const crafted = 'a://b:'.repeat(40_000) // quadratic before: several seconds
+    const started = performance.now()
+    redactSecrets(crafted)
+    expect(performance.now() - started).toBeLessThan(1000)
+  })
+
+  it('still redacts a URL password that contains a slash', () => {
+    expect(redactSecrets('mysql://root:pa/ss@127.0.0.1:3306/db')).toBe(
+      'mysql://root:***@127.0.0.1:3306/db',
+    )
+  })
 })

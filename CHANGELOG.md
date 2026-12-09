@@ -9,6 +9,15 @@ All notable changes to babystack are recorded here, in the
 
 - Releases are now published from a pushed version tag, with npm provenance.
 
+### Security
+
+- **@babystack/core:** `redactSecrets` no longer slows down quadratically on long crafted input. Its rule for
+  credentials in a URL took 8.3 s on a 240 KB line of repeated `a://b:` and now takes about 130 ms (Node 24,
+  measured locally). That rule now redacts usernames up to 256 and passwords up to 1024 characters.
+- **@babystack/cli:** `baby doctor`'s check for `DATABASE_URL` read at import no longer slows down quadratically on
+  long source lines: crafted lines of 40 to 520 KB took 1 to 12 s and now take under a millisecond. It also stops
+  flagging `DATABASE_URL` mentioned in a comment on a Windows (CRLF) line.
+
 ## [0.1.0] — 2026-07-21
 
 - The first public release, published by hand, without provenance. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for what

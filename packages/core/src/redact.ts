@@ -17,7 +17,10 @@ export function redactSecrets(text: string, literals: readonly string[] = []): s
   }
 
   // 2. Credentials embedded in a URL: scheme://user:PASSWORD@host  →  scheme://user:***@host
-  out = out.replace(/([a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:)[^\s@]+@/gi, '$1***@')
+  //    Every part is length-bounded, so a long crafted input (many `a://b:` with no `@`) costs a bounded scan
+  //    per position — linear overall instead of quadratic. A password longer than 1024 characters is left to
+  //    the token rules below.
+  out = out.replace(/([a-z][a-z0-9+.-]{0,31}:\/\/[^\s:/@]{1,256}:)[^\s@]{1,1024}@/gi, '$1***@')
 
   // 3. key=value / key: value secret shapes (password, secret, token, api_key, access_key, …).
   out = out.replace(
