@@ -19,9 +19,6 @@ All notable changes to babystack are recorded here, in the
 ### Security
 
 - **@babystack/docker:** the minted MySQL root password is passed to `docker run` by name, so it no longer appears in the host's process list while the container starts.
-
-### Security
-
 - **@babystack/core:** `redactSecrets` no longer slows down quadratically on long crafted input (Node 24, measured
   locally): its rule for credentials in a URL took 8.3 s on a 240 KB line of repeated `a://b:`, and its rule for
   JSON Web Tokens took 21 s on a 240 KB line of repeated `eyJ-`; both now take a few milliseconds. A URL password
