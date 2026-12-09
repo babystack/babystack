@@ -173,9 +173,9 @@ To recover from `BASELINE_CORRUPT`, rebuild: delete the affected `.babystack/cac
 - **Never emulate.** It runs the real `mysql` image and the real `mysqldump`/`mysql` clients.
 - **Trust cliff.** A cache that serves stale or wrong seed is worse than no cache, so the dump is
   checksum-verified before every load and written atomically.
-- **Credential boundary.** The password is passed to `mysql` and `mysqldump` by variable name (`MYSQL_PWD`),
-  never on a command line, so it is absent from process listings and from MySQL's "password on the command
-  line" warning.
+- **Credential boundary.** The password is passed by variable name, never on a command line: to
+  `docker run` as `MYSQL_ROOT_PASSWORD`, and to `mysql` and `mysqldump` as `MYSQL_PWD`. So it is absent from
+  process listings and from MySQL's "password on the command line" warning.
 - **Fidelity.** You test against the real open-source MySQL, not a managed variant (Aurora, for example).
 
 ## Related documents

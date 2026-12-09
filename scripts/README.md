@@ -20,6 +20,9 @@ themselves are in [`RELEASING.md`](../RELEASING.md).
                                             changelog-section.mjs   (the Release notes)
 ```
 
+The site check, `site/check-site.mjs`, is not a release script and has its own
+[README](./site/README.md); it runs in CI and in `pnpm run check`, but not in `test:release`.
+
 Every script exits 0 on success and non-zero on any failure, and each fails closed: input it cannot read is an error,
 never a pass. Errors go to stderr, prefixed with the script's name.
 

@@ -1,21 +1,19 @@
 # babystack
 
-> Real backing services (real MySQL today), fresh every run — a local "baby" of your production
-> stack. Every test run and every AI-agent session gets its own private, seeded, disposable copy of
-> the **real** services your app uses: spun up in Docker, injected as environment variables, thrown
-> away after. Not an emulator, not a mock.
+> A local baby of your production stack. Give every coding-agent task its own real, seeded database, with an
+> undo button. Your test suite gets the same, with zero test code. Real MySQL today.
 
 babystack is **config-first**: you describe your backend once in `babystack.config.ts`, and it
 provisions the real engine(s) in Docker, seeds a reusable baseline, and hands each test (or AI agent)
 its own fresh, isolated database over a normal connection string (`DATABASE_URL`) — with **zero
 test-code changes** and no lifecycle code in your tests. Your app talks to a real `mysql:8` server and
-can't tell it's in a test. Pre-alpha; the MySQL + Vitest path and the `baby` CLI / agent loop work
-end-to-end. Licensed Apache-2.0.
+can't tell it's in a test. Pre-1.0: the MySQL + Vitest path and the `baby` CLI / agent loop work
+end-to-end, and interfaces may still change. Licensed Apache-2.0.
 
 ## Core ideas
 
-- **Orchestrate & delegate, never emulate.** Run the real engine (MySQL, Redis, MinIO=S3) and manage
-  its lifecycle, or delegate to LocalStack for AWS services — never reimplement a proprietary API. A
+- **Orchestrate & delegate, never emulate.** Run the real engine and manage its lifecycle (MySQL is the
+  only engine that ships today; other engines are planned) — never reimplement a proprietary API. A
   fake gives false confidence.
 - **Config-first, zero test-code changes.** Tests just read `process.env.DATABASE_URL`, exactly like
   production. The whole stack is described once in `babystack.config.ts`.

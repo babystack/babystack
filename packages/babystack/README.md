@@ -1,10 +1,8 @@
 # babystack
 
-**Real MySQL, fresh every run — a local baby of your production stack.**
+**A local baby of your production stack.**
 
-Every test run and every AI-agent session gets its own private, seeded, disposable copy of the **real**
-services your app uses — spun up in Docker, injected as env vars, thrown away after. No shared dev DB, no
-mocks, no lifecycle code in your tests.
+Give every coding-agent task its own real, seeded database, with an undo button. Your test suite gets the same, with zero test code. Real MySQL today.
 
 This is the **flagship package**. It is a thin front door: it re-exports the public API of `@babystack/core`
 (`defineConfig` and the config types) and ships the **`baby`** CLI. The implementation lives in the scoped
