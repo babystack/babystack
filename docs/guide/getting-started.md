@@ -22,14 +22,14 @@
 - [The `baby` CLI](#the-baby-cli)
 - [Continuous integration](#continuous-integration)
 - [Troubleshooting](#troubleshooting)
-- [Known limitations (Phase 0)](#known-limitations-phase-0)
+- [Known limitations](#known-limitations)
 - [Trying it today (pre-alpha)](#trying-it-today-pre-alpha)
 - [Where this is going](#where-this-is-going)
 
 ## The mental model
 
 babystack is a **factory line for your test database, not a database**. You describe your real backend
-**once** (Phase 0: one MySQL service + the `migrate` and `seed` commands you already have). babystack then
+**once** (today: one MySQL service + the `migrate` and `seed` commands you already have). babystack then
 owns a lifecycle: provision **one** real `mysql:8.4` container, build a seeded **baseline** once, and hand
 every Vitest worker **its own fresh database** loaded from that baseline over a normal connection URL.
 
@@ -82,7 +82,7 @@ the Docker CLI. (Using npm or yarn? Swap `pnpm` for your package manager everywh
 
 ## Describe your backend — `babystack.config.ts`
 
-Phase 0 has **no `baby init` auto-detect** — you hand-write this file at the repo root. It's small:
+There is **no `baby init` auto-detect** yet — you hand-write this file at the repo root. It's small:
 
 ```ts
 // babystack.config.ts
@@ -90,7 +90,7 @@ import { defineConfig } from '@babystack/vitest' // re-exported here so the wedg
 
 export default defineConfig({
   services: {
-    // Exactly one service today, and it must be MySQL (the only implemented engine — see the roadmap).
+    // Exactly one service today, and it must be MySQL (the only implemented engine).
     // The key ("db") is a label used in logs and in the per-worker database name.
     db: {
       engine: 'mysql',
@@ -121,20 +121,20 @@ export default defineConfig({
 `defineConfig` is a typed identity helper: your editor gets full autocomplete, and it fails fast at the
 boundary on an empty `services` map or an unknown engine.
 
-**Field behavior in Phase 0** (⏳ = accepted by the types but not yet enforced/implemented):
+**Field behavior today** (⏳ = accepted by the types but not yet enforced/implemented):
 
-| Field                                  | Phase-0 behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`                             | Exactly **one** MySQL service — **MySQL is the only implemented engine today.** Other engine types (`redis`/`minio`/`dynamodb-local`/`elasticmq`/`localstack`) type-check (the union exists, with autocomplete) but have **no adapter yet**: a non-MySQL service fails fast with `CONFIG_INVALID`.                                                                                                                                                                                                                                                            |
-| `<svc>.engine`                         | Must be `'mysql'`. Selects the real-MySQL adapter.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `<svc>.image`                          | Docker image tag for the real engine. Defaults to `mysql:8.4`. **Pin it to match prod** (version/collation differ across tags).                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `<svc>.database`                       | ⏳ Accepted but **not yet enforced** — the per-worker DB is always `babystack_<svc>_w<POOL_ID>` (the connection's default schema). If your app hard-codes a schema name, that's a known Phase-0 gap.                                                                                                                                                                                                                                                                                                                                                          |
-| `<svc>.baseline.build`                 | Ordered shell commands run **once** to migrate + seed the baseline, against a temp build DB. See the [scrubbed-env caveat](#known-limitations-phase-0).                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `<svc>.baseline.strategy`              | `'logical-dump'` only (default, and the only value the type accepts). `'cow'`/`'clone-plugin'` are dropped from the type until a real second strategy exists.                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `<svc>.baseline.invalidateWhenChanged` | **Enforced on the `baby wake` (session) path.** `baby wake` hashes your config text, `baseline.build` commands, engine image, and the **contents** of every glob listed here; if that hash differs from the cached baseline's, the next `wake` rebuilds it — so editing a migration/seed and re-running `baby wake` never serves stale seed. Force a rebuild anytime with `baby wake --rebuild` or `BABYSTACK_NO_CACHE=1`. (The Vitest path rebuilds the baseline every run regardless, so it is never stale; cross-run reuse there is a Phase-2 speed item.) |
-| `<svc>.test.reset`                     | ⏳ Accepted but **not yet enforced** (always `'snapshot'`: a fresh per-file DB from the baseline). `'truncate'` is **cut from Phase 0**.                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `<svc>.test.cleanup`                   | `'keep'` is **honored** — the container is left running at teardown for inspection (default is destroy). `'keep-on-failure'` is ⏳ not yet honored (needs a Vitest run-result hook).                                                                                                                                                                                                                                                                                                                                                                          |
-| `mode`                                 | ⏳ Ignored in Phase 0 (only test behavior exists). `'dev'`/`'agent'` land with the MCP wedge (Phase 2.5+).                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Field                                  | Behavior today                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`                             | Exactly **one** MySQL service — **MySQL is the only implemented engine today.** Other engine types (`redis`/`minio`/`dynamodb-local`/`elasticmq`/`localstack`) type-check (the union exists, with autocomplete) but have **no adapter yet**: a non-MySQL service fails fast with `CONFIG_INVALID`.                                                                                                                                                                                                                                                                                     |
+| `<svc>.engine`                         | Must be `'mysql'`. Selects the real-MySQL adapter.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `<svc>.image`                          | Docker image tag for the real engine. Defaults to `mysql:8.4`. **Pin it to match prod** (version/collation differ across tags).                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `<svc>.database`                       | ⏳ Accepted but **not yet enforced** — the per-worker DB is always `babystack_<svc>_w<POOL_ID>` (the connection's default schema). If your app hard-codes a schema name, that's a known gap.                                                                                                                                                                                                                                                                                                                                                                                           |
+| `<svc>.baseline.build`                 | Ordered shell commands run **once** to migrate + seed the baseline, against a temp build DB. See the [scrubbed-env caveat](#known-limitations).                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `<svc>.baseline.strategy`              | `'logical-dump'` only (default, and the only value the type accepts). `'cow'`/`'clone-plugin'` are dropped from the type until a real second strategy exists.                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `<svc>.baseline.invalidateWhenChanged` | **Enforced on the `baby wake` (session) path.** `baby wake` hashes your config text, `baseline.build` commands, engine image, and the **contents** of every glob listed here; if that hash differs from the cached baseline's, the next `wake` rebuilds it — so editing a migration/seed and re-running `baby wake` never serves stale seed. Force a rebuild anytime with `baby wake --rebuild` or `BABYSTACK_NO_CACHE=1`. (The Vitest path rebuilds the baseline every run regardless, so it is never stale; reusing the baseline across Vitest runs is a planned speed improvement.) |
+| `<svc>.test.reset`                     | ⏳ Accepted but **not yet enforced** (always `'snapshot'`: a fresh per-file DB from the baseline). `'truncate'` is **not supported**.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `<svc>.test.cleanup`                   | `'keep'` is **honored** — the container is left running at teardown for inspection (default is destroy). `'keep-on-failure'` is ⏳ not yet honored (needs a Vitest run-result hook).                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `mode`                                 | ⏳ Ignored today (only test behavior exists). `'dev'`/`'agent'` are reserved for the planned MCP agent surface.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ## Wire Vitest (three lines, zero test changes)
 
@@ -218,7 +218,7 @@ vitest globalSetup (once, main process)
   → read babystack.config.ts + check Docker is reachable (typed DOCKER_UNAVAILABLE if not)
   → provision ONE real mysql:8.4 in Docker on an ephemeral loopback port   [~1–5s boot; the FIRST-EVER run also pulls the image, ~30–90s once]
   → build the seeded baseline ONCE: run your migrate + seed, then mysqldump
-      → cache the dump under .babystack/cache/ (atomic write + sha256)      [rebuilt each run in Phase 0]
+      → cache the dump under .babystack/cache/ (atomic write + sha256)      [rebuilt each run today]
   → hand the container coordinates to the workers
 vitest forks N workers → each, in setupFiles:
   → CREATE DATABASE babystack_<svc>_w<POOL_ID>, load the cached dump into it
@@ -244,7 +244,7 @@ its database and a URL. On the next run the baseline is reused, so provisioning 
   correctness win over `BEGIN/ROLLBACK`).
 - **Within a single file:** tests share the file's database, so a committed write in one `it()` **is
   visible** to the next `it()` in the same file. If you need per-test cleanliness, do your own
-  `beforeEach` reset — per-test reset isn't a Phase-0 feature (`truncate` is cut).
+  `beforeEach` reset — per-test reset isn't supported (`truncate` is not available).
 - **Leave `isolate` at its default (`true`).** With `isolate: false`, Vitest reuses one module registry
   across all files in a worker, so a module that captured `DATABASE_URL` at import keeps the **first**
   file's value even though `setupFiles` re-leases a fresh DB for each subsequent file — the per-file
@@ -268,7 +268,7 @@ never touched.
 
 ## The `baby` CLI
 
-> **Shipped in sub-phase 0.7.** `doctor` · `wake` · `home` · `reset` · `sleep` all work today. The Vitest
+> `doctor` · `wake` · `home` · `reset` · `sleep` all work today. The Vitest
 > wiring above needs no CLI — this is the **operator + agent** surface. All commands take `--json` (stable
 > shape for CI/agents). The full agent loop is documented in
 > [`packages/cli/README.md`](../../packages/cli/README.md).
@@ -376,31 +376,30 @@ jobs:
 | `ECONNREFUSED 127.0.0.1:3306` (or hits your dev DB)                         | App captured `DATABASE_URL` at **import** time, before `setupFiles` injected the per-worker URL.                                                    | Read it lazily (memoized getter / on first query). `baby doctor` scans `src/` and names the likely module (0.7).               |
 | `DOCKER_UNAVAILABLE` / `baby doctor` shows Docker unreachable               | No Docker runtime running, or the socket isn't visible. There is no Docker-less path.                                                               | Start Docker Desktop/OrbStack (or `colima start`); re-run `baby doctor` until green. Check `DOCKER_HOST`/socket permissions.   |
 | `BASELINE_BUILD_FAILED` (e.g. `command not found: prisma`)                  | A `baseline.build` command doesn't exist or fails — babystack runs _yours_ verbatim.                                                                | Run each command by hand against a scratch DB, then paste the exact working commands (migrate **before** seed) into `build`.   |
-| Seed fails needing `NODE_ENV`/an API key/a second URL                       | `baseline.build` runs in a **scrubbed** env (only minted DB vars) — see limitations.                                                                | Phase 0 has no passthrough. Make the seed not depend on extra env, or wait for the Phase-1 build-env allowlist.                |
+| Seed fails needing `NODE_ENV`/an API key/a second URL                       | `baseline.build` runs in a **scrubbed** env (only minted DB vars) — see limitations.                                                                | There is no passthrough today. Make the seed not depend on extra env; a configurable build-env allowlist is planned.           |
 | Every test hits your **dev** DB despite babystack                           | App code calls `dotenv.config({ override: true })` / dotenv-flow, and a committed `.env` overrides the injected `DATABASE_URL`.                     | Don't `override` in test; or don't commit a `.env` with `DATABASE_URL`; or load dotenv only when babystack didn't set the var. |
 | "port already allocated" / container won't start                            | A leftover babystack container from a killed run still holds resources (ports are ephemeral, so a clash with your own MySQL isn't the usual cause). | Reap manually: `docker rm -f -v $(docker ps -aq --filter label=babystack)` (auto-reap-on-start is still deferred).             |
 | Leftover container after Ctrl-C / crash                                     | Teardown didn't run on a hard kill; auto-reap isn't wired yet. For a CLI session, `baby sleep` disposes it.                                         | Reap manually with the labeled `docker rm` above. `docker ps -a --filter label=babystack` shows only what babystack owns.      |
-| App reads `DB_URL` / `MYSQL_URI` (not `DATABASE_URL`) → connects to nothing | Phase 0 injects `DATABASE_URL` + `MYSQL_*` only; no config knob to remap the var name yet.                                                          | Re-export it in a tiny setup file (`process.env.DB_URL = process.env.DATABASE_URL`) until a Phase-1 config option lands.       |
+| App reads `DB_URL` / `MYSQL_URI` (not `DATABASE_URL`) → connects to nothing | babystack injects `DATABASE_URL` + `MYSQL_*` only; no config knob to remap the var name yet.                                                        | Re-export it in a tiny setup file (`process.env.DB_URL = process.env.DATABASE_URL`) until a config option for this exists.     |
 
-## Known limitations (Phase 0)
+## Known limitations
 
-Deliberately narrow — the wedge is "the MySQL + Vitest path, flawless." Not yet in scope:
+Deliberately narrow: this release focuses on the MySQL + Vitest path. Not yet supported:
 
 - **MySQL only, exactly one service.** Redis/S3/AWS type-check but have no adapter. If your app _also_ needs
-  Redis/mail/etc., **keep your existing compose for those** — babystack Phase 0 replaces only the MySQL part.
+  Redis/mail/etc., **keep your existing compose for those** — babystack replaces only the MySQL part.
 - **Scrubbed build _env_.** `baseline.build` commands receive only safe basics (`PATH`/`HOME`/`LANG`) + the
   minted DB creds — never your ambient shell env, so a seed can't inherit your real `DATABASE_URL`/cloud
   keys from the environment. If a seed _does_ print a secret to stderr, babystack **redacts** secret-shaped
   output (URL credentials, `key=value` secrets, AWS keys, the minted password) before it reaches an error or
   log. **It is still an env-var boundary, not a filesystem sandbox:** a seed runs as you and can read files
-  like `~/.aws/credentials` (host-side seeds are your own trusted code in Phase 0; a tighter FS sandbox is a
-  later item). A migrate/seed needing other vars will fail until a Phase-1 allowlist.
+  like `~/.aws/credentials` (host-side seeds are your own trusted code today; a tighter filesystem sandbox is not available yet). A migrate/seed needing other vars will fail until a configurable environment allowlist exists.
 - **`DATABASE_URL` + `MYSQL_*` are hardcoded** — no custom env-var-name mapping yet.
 - **Invalidation covers the `baby wake` path only.** `baby wake` rebuilds the baseline when your config,
   `baseline.build` commands, image, or watched (`invalidateWhenChanged`) files change — with `--rebuild` /
   `BABYSTACK_NO_CACHE=1` to force it. The Vitest path is not yet cache-aware across runs: it rebuilds the
-  baseline every run (always fresh, never stale — cross-run reuse there is a Phase-2 speed item).
-- **Per-file (not per-test) reset.** `truncate` is cut.
+  baseline every run (always fresh, never stale — reusing the baseline across Vitest runs is planned along with warm-pool speed work).
+- **Per-file (not per-test) reset.** `truncate` is not supported.
 - **You must gitignore `.babystack/` yourself** (no `baby init` to do it). The cached `dump.sql` contains
   your full seed data in plaintext — don't commit it.
 - **Fidelity caveats.** It's a real `mysql:8.4`, but a fresh single host connected as **root** (not prod
@@ -430,7 +429,7 @@ Or just `pnpm add -D @babystack/vitest` — `v0.1.0` is on npm.
 ## Where this is going
 
 The **same** core lifecycle (provision → seed baseline → per-lease DB → inject → dispose over the real
-engine) later gets a second front end — **`@babystack/mcp`** (Phase 2.5) — so a local coding agent (Claude
+engine) later gets a second front end — **`@babystack/mcp`** (planned) — so a local coding agent (Claude
 Code, Cursor) can get its own fresh, seeded, disposable real MySQL over MCP and reset between attempts,
 **without ever touching your real dev/prod services**. Multi-engine breadth (Redis, S3/MinIO, the AWS slice
 via LocalStack) is pull-driven after that. See the [roadmap](../ROADMAP.md).

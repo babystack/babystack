@@ -9,7 +9,7 @@ export const OWNER_LABEL = 'babystack'
 /**
  * Per-run label. `gc({exceptRunId})` uses it to spare the CALLER's OWN run — note it does NOT spare
  * OTHER concurrent runs (it reaps every babystack container whose run != exceptRunId). Auto-gc-on-start is
- * therefore not yet wired (it would reap a co-running suite's live container); see the roadmap.
+ * therefore not yet wired (it would reap a co-running suite's live container).
  */
 export const RUN_LABEL = 'babystack.run'
 

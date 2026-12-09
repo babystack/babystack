@@ -36,19 +36,21 @@ describe('resolveMysqlService', () => {
   })
 
   it('rejects zero services', () => {
-    expect(() => resolveMysqlService({ services: {} })).toThrowError(/exactly one service/)
+    expect(() => resolveMysqlService({ services: {} })).toThrowError(
+      /Exactly one service is supported/,
+    )
   })
 
-  it('rejects more than one service (Phase 0 scope)', () => {
+  it('rejects more than one service (only one service is supported)', () => {
     const config = defineConfig({
       services: { db: { engine: 'mysql' }, cache: { engine: 'redis' } },
     })
-    expect(() => resolveMysqlService(config)).toThrowError(/exactly one service/)
+    expect(() => resolveMysqlService(config)).toThrowError(/Exactly one service is supported/)
   })
 
   it('rejects a non-mysql engine', () => {
     const config = defineConfig({ services: { cache: { engine: 'redis' } } })
-    expect(() => resolveMysqlService(config)).toThrowError(/only the 'mysql' engine/)
+    expect(() => resolveMysqlService(config)).toThrowError(/Only the 'mysql' engine is supported/)
   })
 })
 
