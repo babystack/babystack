@@ -23,7 +23,7 @@
     "test:integration": "turbo run test:integration",
     "test:coverage": "pnpm --filter \"./packages/*\" exec vitest run --coverage",
     "test:examples": "pnpm --filter users-api test",
-    "lint": "eslint . && pnpm run lint:arch",
+    "lint": "eslint . --max-warnings 0 && pnpm run lint:arch",
     "lint:arch": "depcruise packages --config .dependency-cruiser.cjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -60,6 +60,7 @@
     "yaml": "^2.9.1"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,cjs,mjs,json,md,yml,yaml}": "prettier --write"
+    "*": "prettier --write --ignore-unknown",
+    "*.{ts,tsx,js,cjs,mjs}": "eslint --max-warnings 0 --no-warn-ignored"
   }
 }

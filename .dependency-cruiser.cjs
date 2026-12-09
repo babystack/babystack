@@ -35,7 +35,7 @@ module.exports = {
     {
       name: 'no-orphans',
       comment: 'Dead source module — not imported anywhere. Delete it or wire it up.',
-      severity: 'warn',
+      severity: 'error',
       from: {
         orphan: true,
         // Only flag real source modules; skip package entrypoints, configs, and bin scripts.
