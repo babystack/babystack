@@ -1,6 +1,6 @@
 {
   "name": "@babystack/runtime",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "babystack runtime — the shared config→adapter resolver + provision/lease helpers consumed by @babystack/vitest and @babystack/cli.",
   "license": "Apache-2.0",

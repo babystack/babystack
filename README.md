@@ -21,7 +21,7 @@ _Give every coding-agent task its own real, seeded database, with an undo button
 </div>
 
 > [!NOTE]
-> **Pre-alpha — `v0.1.0` is live on npm.** The MySQL + Vitest wedge and the `baby` CLI are published and
+> **Pre-alpha — `v0.2.0` is live on npm.** The MySQL + Vitest wedge and the `baby` CLI are published and
 > installable today (`pnpm add -D @babystack/vitest`). Interfaces may still shift before `1.0` — issues and
 > feedback are very welcome.
 

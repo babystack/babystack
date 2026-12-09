@@ -1,6 +1,6 @@
 {
   "name": "babystack",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Real MySQL, fresh every run — a local baby of your production stack. Seeded, disposable, real backing services for tests + AI agents. The flagship: re-exports the API and ships the `baby` CLI.",
   "keywords": [

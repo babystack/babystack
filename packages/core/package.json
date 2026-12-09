@@ -1,6 +1,6 @@
 {
   "name": "@babystack/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "babystack core: config, lifecycle, the EngineAdapter seam + Lease/Pool, injected Clock/CommandRunner ports, invalidation, env injection. Pure core — no I/O.",
   "license": "Apache-2.0",
