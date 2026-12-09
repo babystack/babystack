@@ -14,7 +14,7 @@ listed below.
 
 ## The bar
 
-> A fresh clone passes `install → lint → format:check → typecheck → test → build` with no manual setup.
+> A fresh clone passes `install → lint → format:check → typecheck → test → test:release → check:release → build → smoke` with no manual setup.
 
 CI runs the same sequence on every push and PR; nothing merges red.
 
@@ -23,7 +23,7 @@ CI runs the same sequence on every push and PR; nothing merges red.
 ```bash
 corepack enable
 pnpm install
-pnpm run check          # lint → format:check → typecheck → test → build
+pnpm run check          # lint → format:check → typecheck → test → test:release → check:release → build → smoke
 ```
 
 Integration tests need a running Docker engine:
@@ -50,8 +50,9 @@ deferral) in [docs/ROADMAP.md](./docs/ROADMAP.md).
 ## Releasing
 
 Releases are **automated, tokenless, and human-gated** — you never run `npm publish` by hand. In your
-feature PR, add a changeset (`pnpm changeset`); merging the resulting "Version Packages" PR triggers a
-gated publish via **npm Trusted Publishing (OIDC)** with provenance.
+feature PR, add a changeset (`pnpm changeset`) and a line under `## [Unreleased]` in `CHANGELOG.md`. A
+maintainer cuts a release by bumping every package together in a release PR and pushing a `vX.Y.Z` tag, which
+starts a verified, gated publish via **npm Trusted Publishing (OIDC)** with provenance.
 
 The full map — the step-by-step, the one-time npm/GitHub setup, the break-glass path, and
 troubleshooting — is in **[RELEASING.md](./RELEASING.md)**.

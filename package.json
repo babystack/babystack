@@ -11,7 +11,7 @@
     "type": "git",
     "url": "git+https://github.com/babystack/babystack.git"
   },
-  "packageManager": "pnpm@9.15.0",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=22"
   },
@@ -27,11 +27,12 @@
     "lint:arch": "depcruise packages --config .dependency-cruiser.cjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run smoke",
+    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run test && pnpm run test:release && pnpm run check:release && pnpm run build && pnpm run smoke",
     "smoke": "node scripts/smoke.mjs",
     "changeset": "changeset",
-    "version-packages": "changeset version",
-    "release": "turbo run build && changeset publish",
+    "version:packages": "changeset version && pnpm install --lockfile-only",
+    "test:release": "node --test tests/scripts/*.test.mjs",
+    "check:release": "node ./scripts/check-release.mjs",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -53,7 +54,8 @@
     "typescript-eslint": "catalog:",
     "typescript-next": "npm:typescript@^7.0.0",
     "vite": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "yaml": "^2.9.1"
   },
   "lint-staged": {
     "*.{ts,tsx,js,cjs,mjs,json,md,yml,yaml}": "prettier --write"
