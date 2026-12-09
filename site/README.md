@@ -1,6 +1,6 @@
 # site
 
-Static, self-contained pages for babystack — the source for the eventual `babystack.dev` landing site.
+Static pages for babystack — the source for the landing site at [babystack.pages.dev](https://babystack.pages.dev).
 
 | File                           | What                                                                                                                                            |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -12,11 +12,12 @@ Static, self-contained pages for babystack — the source for the eventual `baby
 | [roadmap.html](./roadmap.html) | The **roadmap** — what's shipped and what's next (the visual companion to `../docs/ROADMAP.md`).                                                |
 | [release.html](./release.html) | The **release page** — the current version: what shipped, safety, what's next. Same design language; linked from the homepage badge/nav/footer. |
 
-**View it:** `open site/design.html` (macOS) — no build step, no server. Each page is fully self-contained
-(inline CSS, no external assets/fonts) and theme-aware (follows your OS light/dark).
+**View it:** `open site/design.html` (macOS) — no build step, no server. Each page loads `styles.css` and
+`app.js` from this folder (no external assets or fonts) and is theme-aware (follows your OS light/dark).
 
-These pages are plain HTML on purpose — not part of the pnpm/turbo workspace, so `pnpm run check` ignores
-them. The written design lives in [`../docs/`](../docs/); this folder is the _visual_ companion.
+These pages are plain HTML on purpose — not part of the pnpm/turbo workspace, so there is nothing to build; the
+one thing `pnpm run check` runs on them is the site check below. The written design lives in
+[`../docs/`](../docs/); this folder is the _visual_ companion.
 
 ## Link previews
 
@@ -40,12 +41,14 @@ render 1280,640 assets/social-preview.png
 ```
 
 The text uses system fonts, so the output depends on the machine: the committed files were rendered on macOS
-(Darwin 27, Google Chrome headless). Render twice and compare with `cmp` to confirm the output is byte for byte
+(Darwin 27, Google Chrome headless; the Chrome version was not recorded, so another build may differ slightly). Render twice and compare with `cmp` to confirm the output is byte for byte
 stable, and check `sips -g hasAlpha` says `no`.
 
-`python3 site/check-site.py` checks every page's preview tags (each exactly once, absolute same-origin image URL,
-`summary_large_image`), titles and descriptions are unique, canonicals, internal links, and that both banner files are
-whole PNGs of the right size with no alpha. It is run by hand; it is not part of CI.
+`node scripts/site/check-site.mjs` checks every page's preview tags (each exactly once, absolute same-origin image
+URL, `summary_large_image`), titles and descriptions, canonicals, the sitemap, internal links, both banner files
+(whole PNGs of the right size, no alpha) and the single desktop-scale rule in `styles.css`. It runs in CI: the
+`check` job runs `pnpm run test:site` and `pnpm run check:site`, and `pnpm run check` runs both. What it checks and
+every message it prints: [`../scripts/site/README.md`](../scripts/site/README.md).
 
 ## Other files
 
