@@ -177,9 +177,12 @@ describe('DockerBackend.find', () => {
     ])
   })
 
-  it('returns [] when the ps command fails', async () => {
+  it('throws DOCKER_UNAVAILABLE when the ps command fails, never reporting "nothing running"', async () => {
     const { backend } = make(() => ({ code: 1, stdout: '', stderr: 'boom' }))
-    expect(await backend.find({ babystack: '1' })).toEqual([])
+    await expect(backend.find({ babystack: '1' })).rejects.toMatchObject({
+      code: 'DOCKER_UNAVAILABLE',
+      message: 'docker ps failed: boom',
+    })
   })
 })
 

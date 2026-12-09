@@ -21,8 +21,8 @@ function runsRoot(): string {
 }
 
 /** The absolute folder for a run id. */
-export function runCachePath(runId: string, root: string = runsRoot()): string {
-  return join(root, runId)
+export function runCachePath(runId: string): string {
+  return join(runsRoot(), runId)
 }
 
 /** Remove one run folder by its absolute path (the path is fixed when the run starts, never re-resolved). */

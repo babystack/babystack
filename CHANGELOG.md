@@ -14,6 +14,8 @@ All notable changes to babystack are recorded here, in the
 
 - **@babystack/vitest:** each run's seed dump under `.babystack/cache/runs/` is removed when the run ends, and
   folders left by interrupted runs are removed by a later run once they are a day old and their container is gone.
+- **@babystack/docker:** `DockerBackend.find` throws `DOCKER_UNAVAILABLE` when `docker ps` fails instead of
+  returning an empty list, so a Docker failure is never mistaken for "nothing running".
 
 ## [0.1.0] — 2026-07-21
 

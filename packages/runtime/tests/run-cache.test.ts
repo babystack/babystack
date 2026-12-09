@@ -5,6 +5,7 @@ import type { BabystackConfig } from '@babystack/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const createStackMock = vi.hoisted(() => vi.fn())
+const findMock = vi.hoisted(() => vi.fn(async (): Promise<string[]> => []))
 
 vi.mock('@babystack/core', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -14,7 +15,7 @@ vi.mock('@babystack/docker', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   class AvailableDocker {
     isAvailable = async (): Promise<boolean> => true
-    find = async (): Promise<string[]> => []
+    find = findMock
   }
   return { ...actual, DockerBackend: AvailableDocker }
 })
@@ -149,6 +150,8 @@ describe('provisionStack run folder', () => {
   beforeEach(() => {
     vi.spyOn(process, 'cwd').mockReturnValue(base)
     runs = join(base, '.babystack', 'cache', 'runs')
+    findMock.mockReset()
+    findMock.mockResolvedValue([])
   })
 
   it('sweeps old run folders with no live container before provisioning', async () => {
@@ -156,6 +159,29 @@ describe('provisionStack run folder', () => {
     createStackMock.mockResolvedValueOnce({})
     await provisionStack(config)
     expect(await readdir(runs)).not.toContain('bs_cccccccccccc')
+  })
+
+  it('asks Docker for running containers labelled with the run id', async () => {
+    await runFolder('bs_cccccccccccc', 3 * DAY, Date.now(), runs)
+    createStackMock.mockResolvedValueOnce({})
+    await provisionStack(config)
+    expect(findMock).toHaveBeenCalledWith({ 'babystack.run': 'bs_cccccccccccc' })
+  })
+
+  it('keeps an old run folder whose container is still running', async () => {
+    await runFolder('bs_cccccccccccc', 3 * DAY, Date.now(), runs)
+    findMock.mockResolvedValue(['container-id'])
+    createStackMock.mockResolvedValueOnce({})
+    await provisionStack(config)
+    expect(await readdir(runs)).toContain('bs_cccccccccccc')
+  })
+
+  it('keeps an old run folder when Docker cannot list containers', async () => {
+    await runFolder('bs_cccccccccccc', 3 * DAY, Date.now(), runs)
+    findMock.mockRejectedValue(new Error('docker ps failed'))
+    createStackMock.mockResolvedValueOnce({})
+    await provisionStack(config)
+    expect(await readdir(runs)).toContain('bs_cccccccccccc')
   })
 
   it('removes its folder and rethrows when provisioning fails', async () => {

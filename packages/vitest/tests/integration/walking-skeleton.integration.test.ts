@@ -9,7 +9,7 @@ import { createConnection } from 'mysql2/promise'
 import { afterAll, describe, expect, it } from 'vitest'
 import { leaseEnv, provisionStack } from '@babystack/runtime'
 
-// The 0.4 proof: the Vitest delivery vehicle, end to end, against a real MySQL. Excluded from the default
+// Proof that the Vitest integration works end to end against a real MySQL. Excluded from the default
 // `test`; run via `test:integration` with a reachable engine (CI integration job, or `BABYSTACK_DOCKER_IT=1` locally).
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -23,17 +23,21 @@ describe.skipIf(gated)('@babystack/vitest walking skeleton (integration, real My
   // Level 1 — the resolver + lifecycle helpers directly: config → provision → (provide/inject boundary) →
   // per-worker lease → a real host→container connection over DATABASE_URL. Granular, fast to diagnose.
   describe('resolver → provision → lease → connect', () => {
-    let stack: Awaited<ReturnType<typeof provisionStack>>['stack'] | undefined
+    let provisioned: Awaited<ReturnType<typeof provisionStack>> | undefined
     afterAll(async () => {
-      if (stack) await stack.dispose()
+      if (provisioned) {
+        await provisioned.stack.dispose()
+        await provisioned.removeRunCache()
+      }
     })
 
     it('hands a worker a fresh real DB reachable over DATABASE_URL', async () => {
       if (!(await docker.isAvailable()))
         throw new Error('Docker engine not reachable for integration tests')
-      ;({ stack } = await provisionStack(
+      provisioned = await provisionStack(
         defineConfig({ services: { db: { engine: 'mysql', image: 'mysql:8.4' } } }),
-      ))
+      )
+      const { stack } = provisioned
       // Workers only get the serializable coordinates; re-derive the lease from them, as a worker would.
       const env = await leaseEnv(stack.instance, stack.baseline, '1')
       const url = env['DATABASE_URL']

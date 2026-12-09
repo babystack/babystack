@@ -145,11 +145,10 @@ export async function loadConfig(configPath?: string): Promise<BabystackConfig> 
 
 /**
  * True when a RUNNING container carries this run's label (the run is still alive, e.g. a watch-mode session
- * that re-reads the dump). Fails safe: if Docker cannot be reached the run counts as live.
+ * that re-reads the dump). Fails safe: when Docker cannot answer, `find` throws and the sweep keeps the folder.
  */
 async function isRunLive(runId: string): Promise<boolean> {
   const docker = new DockerBackend({ runner: new NodeCommandRunner(), clock: new SystemClock() })
-  if (!(await docker.isAvailable())) return true
   return (await docker.find({ [RUN_LABEL]: runId })).length > 0
 }
 
