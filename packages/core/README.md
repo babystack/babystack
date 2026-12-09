@@ -162,13 +162,12 @@ Other behaviour worth knowing:
   failed, after a best-effort `dispose` of the instance (a failing dispose never masks the original error).
 - `Pool.releaseAll()` keeps closing leases when one fails, then throws one `AggregateError`
   (`releaseAll: N lease(s) failed to close`) carrying every failure.
-- The other codes in `BabystackErrorCode` (`DOCKER_UNAVAILABLE`, `PROVISION_FAILED`, `WAIT_READY_TIMEOUT`,
+- The other codes in `BabystackErrorCode` (`CONFIG_NOT_FOUND`, `DOCKER_UNAVAILABLE`, `PROVISION_FAILED`, `WAIT_READY_TIMEOUT`,
   `BASELINE_BUILD_FAILED`, `BASELINE_CORRUPT`, `LEASE_FAILED`, `DISPOSE_FAILED`) are raised by the packages
   that do I/O, and are listed in the
   [error table of the API reference](https://github.com/babystack/babystack/blob/main/docs/guide/api-reference.md#12-error-codes).
   `ENV_READ_TOO_EARLY` is the name of a `baby doctor` warning and is never thrown; `NOT_IMPLEMENTED` is
-  reserved and not thrown today; `NOT_AWAKE` is reported by `baby home` / `baby reset` in `--json` failures
-  when nothing is running, and the library does not throw it.
+  reserved and not thrown today.
 
 ## Related documents
 

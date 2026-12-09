@@ -23,10 +23,12 @@ const ALIASES: Readonly<Record<string, Command>> = { up: 'wake', down: 'sleep', 
 const AGENT_KEY = 'agent'
 
 /**
- * The `code` of a `--json` failure: a `BabystackError` code, or `UNEXPECTED` for any other thrown value.
- * `UNEXPECTED` exists only in the CLI; it is not a core error code.
+ * The `code` of a `--json` failure: a `BabystackError` code, or one of the CLI-only codes (not core error
+ * codes): `UNEXPECTED` for any other thrown value, `NOT_AWAKE` when nothing is running, `CHECKS_FAILED` for a
+ * failing `baby doctor`, `UNKNOWN_COMMAND` for a command that does not exist.
  */
-export type CliErrorCode = BabystackErrorCode | 'UNEXPECTED'
+type CliErrorCode =
+  BabystackErrorCode | 'UNEXPECTED' | 'NOT_AWAKE' | 'CHECKS_FAILED' | 'UNKNOWN_COMMAND'
 
 export interface RunResult {
   readonly code: number
@@ -77,14 +79,26 @@ export async function run(argv: readonly string[]): Promise<RunResult> {
       case 'sleep':
         return await sleepCommand(json)
       default:
-        return { code: 1, output: `baby: unknown command "${raw}"\n\n${HELP}` }
+        return json
+          ? jsonFailure('UNKNOWN_COMMAND', `unknown command "${raw}"`)
+          : { code: 1, output: `baby: unknown command "${raw}"\n\n${HELP}` }
     }
   } catch (error) {
     if (error instanceof BabystackError) {
       return failure(json, error.code, error.message, `${error.code}: ${error.message}`)
     }
-    return failure(json, 'UNEXPECTED', (error as Error)?.message ?? String(error))
+    const message = (error as { message?: unknown } | null)?.message
+    return failure(json, 'UNEXPECTED', typeof message === 'string' ? message : String(error))
   }
+}
+
+/** The one shape of a `--json` failure: `{ ok: false, code, error, ...extra }`, exit code 1. */
+function jsonFailure(
+  code: CliErrorCode,
+  message: string,
+  extra: Record<string, unknown> = {},
+): RunResult {
+  return { code: 1, output: asJsonText({ ok: false, code, error: message, ...extra }) }
 }
 
 /**
@@ -97,10 +111,7 @@ function failure(
   message: string,
   humanText: string = message,
 ): RunResult {
-  return {
-    code: 1,
-    output: json ? asJsonText({ ok: false, code, error: message }) : `baby: ${humanText}\n`,
-  }
+  return json ? jsonFailure(code, message) : { code: 1, output: `baby: ${humanText}\n` }
 }
 
 function notAwake(json: boolean): RunResult {
@@ -230,7 +241,11 @@ export async function doctorChecks(
 async function doctor(json: boolean): Promise<RunResult> {
   const checks = await doctorChecks()
   const failed = checks.some((c) => !c.ok && c.warn !== true)
-  if (json) return { code: failed ? 1 : 0, output: asJsonText({ ok: !failed, checks }) }
+  if (json) {
+    if (!failed) return { code: 0, output: asJsonText({ ok: true, checks }) }
+    const names = checks.filter((c) => !c.ok && c.warn !== true).map((c) => c.name)
+    return jsonFailure('CHECKS_FAILED', `failed checks: ${names.join(', ')}`, { checks })
+  }
   const mark = (c: Check): string => (c.ok ? '✔' : c.warn ? '⚠' : '✗')
   const lines = checks.map((c) => `  ${mark(c)} ${c.name.padEnd(9)} ${c.detail}`)
   return {

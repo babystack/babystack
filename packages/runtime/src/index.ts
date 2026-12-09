@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
@@ -131,6 +131,14 @@ function resolveConfigPath(configPath?: string): string {
 /** Load `babystack.config.ts` (default export). Path via `$BABYSTACK_CONFIG` or `./babystack.config.ts`. */
 export async function loadConfig(configPath?: string): Promise<BabystackConfig> {
   const abs = resolveConfigPath(configPath)
+  // Check existence first so a config that itself imports a missing module is not reported as not-found.
+  await access(abs).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') return
+    throw new BabystackError(
+      'CONFIG_NOT_FOUND',
+      `No babystack config at ${abs}. Run from the folder that holds babystack.config.ts, or set BABYSTACK_CONFIG (or pass the path) to point at it.`,
+    )
+  })
   const mod = (await import(pathToFileURL(abs).href)) as { default?: BabystackConfig }
   if (mod.default === undefined) {
     throw new BabystackError('CONFIG_INVALID', `${abs} must default-export defineConfig({ ... }).`)

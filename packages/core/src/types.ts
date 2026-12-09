@@ -110,6 +110,7 @@ export interface EngineAdapter {
 
 export type BabystackErrorCode =
   | 'CONFIG_INVALID'
+  | 'CONFIG_NOT_FOUND'
   | 'DOCKER_UNAVAILABLE'
   | 'PROVISION_FAILED'
   | 'WAIT_READY_TIMEOUT'
@@ -119,7 +120,6 @@ export type BabystackErrorCode =
   | 'DISPOSE_FAILED'
   | 'ENV_READ_TOO_EARLY'
   | 'NOT_IMPLEMENTED'
-  | 'NOT_AWAKE'
 
 /** Typed error: callers branch on `code`, never on a thrown message string. */
 export class BabystackError extends Error {

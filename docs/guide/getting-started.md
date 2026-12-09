@@ -270,8 +270,8 @@ never touched.
 
 > `doctor` · `wake` · `home` · `reset` · `sleep` all work today. The Vitest
 > wiring above needs no CLI — this is the **operator + agent** surface. All commands take `--json` (stable
-> shape for CI/agents; failures are `{"ok":false,"code":"<CODE>","error":"<message>"}`). The full agent loop is documented in
-> [`packages/cli/README.md`](../../packages/cli/README.md).
+> shape for CI/agents; failures are `{"ok":false,"code":"<CODE>","error":"<message>"}`). The full agent loop is
+> documented in [`packages/cli/README.md`](../../packages/cli/README.md).
 
 The container `baby wake` starts is **detached, so it persists** after the command exits; a later `home` /
 `reset` / `sleep` (a separate process) rediscovers it by a per-project label and recovers the minted password

@@ -124,8 +124,8 @@ baby reset --json                                 # {"ok":true,"reset":true}
 baby sleep --json                                 # {"ok":true,"disposed":1}
 ```
 
-`home`/`reset`/`sleep` exit non-zero with ``nothing is awake — run `baby wake` first`` when no container is
-up, so a script can branch on it.
+`home` and `reset` exit non-zero with ``nothing is awake — run `baby wake` first`` when no container is up, so
+a script can branch on it. `sleep` with nothing awake is not an error: it exits 0 and reports `"disposed":0`.
 
 ## Output, `--json` and exit codes
 
@@ -137,12 +137,23 @@ up, so a script can branch on it.
 | `baby reset`  | `baby: reset — the database is back to the pristine baseline.`                           | `{"ok":true,"reset":true}`, plus `stale` and `warning` when seed inputs changed                                  |
 | `baby sleep`  | `baby: asleep — container disposed.` or `baby: nothing was awake.`                       | `{"ok":true,"disposed":<0 or 1>}`                                                                                |
 
-**Exit codes:** `0` success (including usage text and `sleep` with nothing awake) · `1` any error, `baby doctor` with a failing check (warnings do not fail it), `home` / `reset` when nothing is awake, or an
-unknown command (which also prints the usage text). Errors print `baby: <CODE>: <message>` (a
-`BabystackError`) or `baby: <message>`; with `--json` they print `{"ok":false,"code":"<CODE>","error":"<message>"}`. `code` is always present and
-`error` is the message without the code prefix. `code` is a `BabystackError` code, `NOT_AWAKE` when `home` /
-`reset` find nothing running (human output `baby: <message>`, no code), or `UNEXPECTED` when the failure is
-not a `BabystackError` (a CLI-only value). Branch on `code`, never on `error`.
+**Exit codes:** `0` success (including usage text and `sleep` with nothing awake) · `1` any error, `baby doctor`
+with a failing check (warnings do not fail it), `home` / `reset` when nothing is awake, or an unknown command
+(which also prints the usage text). Errors print `baby: <CODE>: <message>` (a `BabystackError`) or
+`baby: <message>`.
+
+With `--json` every failure prints `{"ok":false,"code":"<CODE>","error":"<message>"}`, and `code` and `error`
+are always present; `error` is the message without the code prefix. `code` is a `BabystackError` code, or one
+of these CLI-only values:
+
+| `code`            | When                                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| `NOT_AWAKE`       | `home` / `reset` find nothing running (human output `baby: <message>`, no code).                   |
+| `CHECKS_FAILED`   | `baby doctor` has a failing check; `error` names the failed checks and `checks` is kept alongside. |
+| `UNKNOWN_COMMAND` | The command does not exist; `error` is `unknown command "<x>"`, with no usage text in the JSON.    |
+| `UNEXPECTED`      | The failure is not a `BabystackError`; `error` is its message.                                     |
+
+Branch on `code`, never on `error`.
 
 A stale warning means a migration, seed, image or config input changed after `baby wake` built the
 baseline: `home` and `reset` cannot rebuild, so run `baby wake` to rebuild (it replaces the container, so
@@ -162,16 +173,17 @@ nothing changed.
 
 ## Errors
 
-| Message you see                                                            | Code / source           | Meaning and fix                                                                                                                                                                                                                      |
-| -------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| ``nothing is awake — run `baby wake` first``                               | `NOT_AWAKE` (`--json`)  | `home` / `reset` found no running container for this config path. Run `baby wake`, or run `baby` from the project root.                                                                                                              |
-| `baby: unknown command "<x>"` + usage                                      | (CLI message, exit 1)   | Not one of `doctor`, `wake`, `home`, `reset`, `sleep` or the aliases `up`, `down`, `env`.                                                                                                                                            |
-| `DOCKER_UNAVAILABLE: Docker engine is not reachable — …`                   | `DOCKER_UNAVAILABLE`    | Start Docker, check `docker info`.                                                                                                                                                                                                   |
-| `CONFIG_INVALID: …`                                                        | `CONFIG_INVALID`        | No default export, bad service name, unknown engine, `Exactly one service is supported; got N.`, or `Only the 'mysql' engine is supported; service "<name>" is '<engine>'.`                                                          |
-| `BASELINE_BUILD_FAILED: seed command failed (<command>): …`                | `BASELINE_BUILD_FAILED` | One of your `baseline.build` commands failed during `wake`. The partly-built container is removed.                                                                                                                                   |
-| `BASELINE_CORRUPT: baseline at <path> failed its integrity check …`        | `BASELINE_CORRUPT`      | The cached dump no longer matches its checksum. Run `baby wake --rebuild`.                                                                                                                                                           |
-| `baby: <message>` / `"code":"UNEXPECTED"`                                  | `UNEXPECTED` (`--json`) | A failure that is not a `BabystackError`; `error` carries the original message.                                                                                                                                                      |
-| `PROVISION_FAILED`, `WAIT_READY_TIMEOUT`, `LEASE_FAILED`, `DISPOSE_FAILED` | from the adapter        | See the [`@babystack/mysql`](https://github.com/babystack/babystack/blob/main/packages/mysql/README.md#errors) and [`@babystack/docker`](https://github.com/babystack/babystack/blob/main/packages/docker/README.md#errors) READMEs. |
+| Message you see                                                            | Code / source                | Meaning and fix                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ``nothing is awake — run `baby wake` first``                               | `NOT_AWAKE` (`--json`)       | `home` / `reset` found no running container for this config path. Run `baby wake`, or run `baby` from the project root.                                                                                                              |
+| `baby: unknown command "<x>"` + usage                                      | `UNKNOWN_COMMAND` (`--json`) | Not one of `doctor`, `wake`, `home`, `reset`, `sleep` or the aliases `up`, `down`, `env`.                                                                                                                                            |
+| `DOCKER_UNAVAILABLE: Docker engine is not reachable — …`                   | `DOCKER_UNAVAILABLE`         | Start Docker, check `docker info`.                                                                                                                                                                                                   |
+| `CONFIG_NOT_FOUND: No babystack config at <path>. …`                       | `CONFIG_NOT_FOUND`           | `babystack.config.ts` does not exist at that path. Run `baby` from the folder that holds it, or set `BABYSTACK_CONFIG`.                                                                                                              |
+| `CONFIG_INVALID: …`                                                        | `CONFIG_INVALID`             | No default export, bad service name, unknown engine, `Exactly one service is supported; got N.`, or `Only the 'mysql' engine is supported; service "<name>" is '<engine>'.`                                                          |
+| `BASELINE_BUILD_FAILED: seed command failed (<command>): …`                | `BASELINE_BUILD_FAILED`      | One of your `baseline.build` commands failed during `wake`. The partly-built container is removed.                                                                                                                                   |
+| `BASELINE_CORRUPT: baseline at <path> failed its integrity check …`        | `BASELINE_CORRUPT`           | The cached dump no longer matches its checksum. Run `baby wake --rebuild`.                                                                                                                                                           |
+| `baby: <message>` / `"code":"UNEXPECTED"`                                  | `UNEXPECTED` (`--json`)      | A failure that is not a `BabystackError`; `error` carries the original message.                                                                                                                                                      |
+| `PROVISION_FAILED`, `WAIT_READY_TIMEOUT`, `LEASE_FAILED`, `DISPOSE_FAILED` | from the adapter             | See the [`@babystack/mysql`](https://github.com/babystack/babystack/blob/main/packages/mysql/README.md#errors) and [`@babystack/docker`](https://github.com/babystack/babystack/blob/main/packages/docker/README.md#errors) READMEs. |
 
 `baby doctor` reports problems as check lines instead of throwing. Its `env-read` check is a warning (the
 `ENV_READ_TOO_EARLY` heuristic): it flags a module-level `DATABASE_URL` read in `src/` that would run before

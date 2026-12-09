@@ -209,11 +209,13 @@ print the usage text and exit `0`. There is no per-command help: the first argum
 `baby: unknown command "<x>"` and the usage text, and exits `1`.
 
 **Failures.** A `BabystackError` prints as `baby: <CODE>: <message>`; any other error as `baby: <message>`;
-with `--json`, as `{"ok":false,"code":"<CODE>","error":"<message>"}`: `code` is always present and `error` is the
-message without the code prefix. `code` is a `BabystackError` code (section 12), `NOT_AWAKE` when `home` or `reset`
-finds nothing running (message ``nothing is awake — run `baby wake` first``; human output `baby: <message>`), or
-`UNEXPECTED` for any failure that is not a `BabystackError` (a CLI-only value, not in `BabystackErrorCode`).
-`baby doctor` exits `1` when any non-warning check fails.
+with `--json`, as `{"ok":false,"code":"<CODE>","error":"<message>"}`: `code` and `error` are always present, and
+`error` is the message without the code prefix. `code` is a `BabystackError` code (section 12) or a CLI-only
+value (section 12): `NOT_AWAKE`, `CHECKS_FAILED`, `UNKNOWN_COMMAND` or `UNEXPECTED`. `home` and `reset` with
+nothing running fail with ``nothing is awake — run `baby wake` first`` (`NOT_AWAKE`; human output
+`baby: <message>`). `baby doctor` exits `1` when any non-warning check fails; with `--json` it reports
+`CHECKS_FAILED` and keeps its `checks` array. An unknown command with `--json` reports
+`{"ok":false,"code":"UNKNOWN_COMMAND","error":"unknown command \"<x>\""}` with no usage text.
 
 ## 11. Environment variables
 
@@ -238,22 +240,29 @@ finds nothing running (message ``nothing is awake — run `baby wake` first``; h
 
 `BabystackError.code` is one of:
 
-| Code                    | Meaning                                                                                                                                                                                                        |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CONFIG_INVALID`        | Bad/absent config, >1 service (`Exactly one service is supported; got N.`), a non-MySQL engine (`Only the 'mysql' engine is supported; service "<name>" is '<engine>'.`), or a Vitest pool other than `forks`. |
-| `DOCKER_UNAVAILABLE`    | Docker engine not reachable.                                                                                                                                                                                   |
-| `PROVISION_FAILED`      | Container failed to provision / missing minted password.                                                                                                                                                       |
-| `WAIT_READY_TIMEOUT`    | Engine never became ready in time.                                                                                                                                                                             |
-| `BASELINE_BUILD_FAILED` | A `baseline.build` (migrate/seed) command failed.                                                                                                                                                              |
-| `BASELINE_CORRUPT`      | Cached baseline failed its checksum (corrupt/truncated) before load.                                                                                                                                           |
-| `LEASE_FAILED`          | Failed to create/load a per-worker database.                                                                                                                                                                   |
-| `DISPOSE_FAILED`        | Teardown failed.                                                                                                                                                                                               |
-| `ENV_READ_TOO_EARLY`    | (doctor, warn) an import-time `DATABASE_URL` read was detected in `src/`.                                                                                                                                      |
-| `NOT_IMPLEMENTED`       | Reserved; not currently thrown (unsupported engines fail with `CONFIG_INVALID`).                                                                                                                               |
-| `NOT_AWAKE`             | (CLI) `baby home` / `baby reset` found nothing running. Reported in `--json` failures; the library does not throw it.                                                                                          |
+| Code                    | Meaning                                                                                                                                                                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CONFIG_INVALID`        | Bad config (for example no default export), >1 service (`Exactly one service is supported; got N.`), a non-MySQL engine (`Only the 'mysql' engine is supported; service "<name>" is '<engine>'.`), or a Vitest pool other than `forks`. |
+| `CONFIG_NOT_FOUND`      | The config file does not exist (message names the absolute path it looked for).                                                                                                                                                         |
+| `DOCKER_UNAVAILABLE`    | Docker engine not reachable.                                                                                                                                                                                                            |
+| `PROVISION_FAILED`      | Container failed to provision / missing minted password.                                                                                                                                                                                |
+| `WAIT_READY_TIMEOUT`    | Engine never became ready in time.                                                                                                                                                                                                      |
+| `BASELINE_BUILD_FAILED` | A `baseline.build` (migrate/seed) command failed.                                                                                                                                                                                       |
+| `BASELINE_CORRUPT`      | Cached baseline failed its checksum (corrupt/truncated) before load.                                                                                                                                                                    |
+| `LEASE_FAILED`          | Failed to create/load a per-worker database.                                                                                                                                                                                            |
+| `DISPOSE_FAILED`        | Teardown failed.                                                                                                                                                                                                                        |
+| `ENV_READ_TOO_EARLY`    | (doctor, warn) an import-time `DATABASE_URL` read was detected in `src/`.                                                                                                                                                               |
+| `NOT_IMPLEMENTED`       | Reserved; not currently thrown (unsupported engines fail with `CONFIG_INVALID`).                                                                                                                                                        |
 
-The CLI's `--json` failures (section 10) add one more `code`, `UNEXPECTED`, for any failure that is not a
-`BabystackError`. It exists only in the CLI and is not part of `BabystackErrorCode`.
+The CLI's `--json` failures (section 10) add four `code` values that exist only in the CLI and are not part of
+`BabystackErrorCode`:
+
+| Code              | Meaning                                                                      |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `NOT_AWAKE`       | `baby home` / `baby reset` found nothing running.                            |
+| `CHECKS_FAILED`   | `baby doctor` has a failing (non-warning) check; the `checks` array is kept. |
+| `UNKNOWN_COMMAND` | The command is not one of the CLI's commands or aliases.                     |
+| `UNEXPECTED`      | The failure is not a `BabystackError`.                                       |
 
 ## 13. Engines
 
