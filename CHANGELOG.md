@@ -8,10 +8,12 @@ All notable changes to babystack are recorded here, in the
 ### Added
 
 - **@babystack/core:** the error code `CONFIG_NOT_FOUND`.
+- **@babystack/cli:** the CLI-only failure code `UNKNOWN_ARGUMENT`, and a `main()` export both `baby` bins share.
 - **@babystack/runtime:** a missing config file is reported as `CONFIG_NOT_FOUND`, naming the path it looked for, instead of a raw import error.
 
 ### Changed
 
+- **@babystack/cli:** an unknown flag, `--rebuild` on a command other than `wake`, or an extra word now fails with `UNKNOWN_ARGUMENT` instead of being ignored.
 - Releases are now published from a pushed version tag, with npm provenance.
 - **@babystack/cli:** `baby --json` failures now report `{ "ok": false, "code": "<CODE>", "error": "<message>" }`: the error code is its own field instead of a prefix of `error`, and every failure carries both. The CLI-only codes are `UNEXPECTED` (not a babystack error), `NOT_AWAKE` (nothing is awake), `CHECKS_FAILED` (`baby doctor` with a failing check, which also keeps `checks`) and `UNKNOWN_COMMAND`.
 - **babystack:** the README leads with what babystack gives coding-agent tasks and test runs.
@@ -21,6 +23,7 @@ All notable changes to babystack are recorded here, in the
 
 ### Fixed
 
+- **@babystack/cli:** `baby <command> --help` prints help instead of running the command; `baby` sets its exit code instead of exiting at once, so large piped output is no longer cut short; a thrown value that cannot be turned into a string is reported as `UNEXPECTED` instead of crashing.
 - **@babystack/vitest:** each run's seed dump under `.babystack/cache/runs/` is removed when the run ends, and
   folders left by interrupted runs are removed by a later run once they are a day old and their container is gone.
 - **@babystack/docker:** `DockerBackend.find` throws `DOCKER_UNAVAILABLE` when `docker ps` fails instead of

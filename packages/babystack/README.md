@@ -38,8 +38,8 @@ Requires Node 22 or newer and a running Docker engine.
 
 ## What it does
 
-- **`baby` bin** (`bin/baby.js`): calls `run(process.argv.slice(2))` from `@babystack/cli`, prints the
-  result and exits with its code.
+- **`baby` bin** (`bin/baby.js`): calls `main()` from `@babystack/cli`, which runs the command, prints
+  the result and sets the process exit code.
 - **API re-export:** `export * from '@babystack/core'`, so `import { defineConfig } from 'babystack'` works
   for CLI and agent users.
 - **`babystack/package.json`** is exported as a subpath, so tools can read the package version.
