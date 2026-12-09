@@ -49,7 +49,9 @@ exits 0 without running anything.
 
 A command accepts one command word, `--json`, `--help` / `-h`, and `--rebuild` for `wake` (`up`) only.
 Any other argument (a misspelled flag, `--rebuild` on another command, a second word) is refused with
-`UNKNOWN_ARGUMENT` before the command runs.
+`UNKNOWN_ARGUMENT` before the command runs, as are `--`, the `--flag=value` form, an empty word, and the word
+`help` after a command. `--help` wins over an unknown command and, with `--json`, still prints the usage text
+(not JSON); there is no per-command help text.
 
 ## How the pieces connect
 
@@ -144,8 +146,9 @@ a script can branch on it. `sleep` with nothing awake is not an error: it exits 
 **Exit codes:** `0` success (including usage text and `sleep` with nothing awake) · `1` any error, `baby doctor`
 with a failing check (warnings do not fail it), `home` / `reset` when nothing is awake, or an unknown command
 or argument (the human output also prints the usage text). The `baby` bin sets `process.exitCode` instead of
-calling `process.exit`, so a large piped output is written in full before the process ends. If `run` itself
-rejected, `main` prints `baby: <message>` to stderr and exits 1. Errors print `baby: <CODE>: <message>` (a `BabystackError`) or
+calling `process.exit`, so a large piped output is written in full before the process ends, and an `EPIPE` on
+stdout (a reader such as `head` closed early) is ignored. If `run` itself rejected, `main` prints
+`baby: <message>` to stderr and exits 1. Errors print `baby: <CODE>: <message>` (a `BabystackError`) or
 `baby: <message>`.
 
 With `--json` every failure prints `{"ok":false,"code":"<CODE>","error":"<message>"}`, and `code` and `error`

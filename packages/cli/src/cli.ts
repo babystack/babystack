@@ -11,7 +11,7 @@ import {
   sleep,
   wake,
 } from '@babystack/runtime'
-import { safeString } from './safe-string'
+import { safeMessage, safeString } from './safe-string'
 
 /** Canonical `baby` commands (friendly aliases below). All support `--json` for CI/agents. */
 export const COMMANDS = ['doctor', 'wake', 'home', 'reset', 'sleep'] as const
@@ -45,7 +45,7 @@ export interface RunResult {
 const HELP = [
   'baby — babystack CLI',
   '',
-  'Usage: baby <command> [--json]',
+  'Usage: baby <command> [--json] [--help]',
   '',
   'Commands:',
   '  doctor         check Docker, Node, and your babystack.config.ts',
@@ -69,16 +69,24 @@ const REBUILD_COMMANDS: readonly Command[] = ['wake']
 /** The first argument the command does not accept, or `undefined` when every argument is known. */
 function findUnknownArgument(
   argv: readonly string[],
-  word: string,
+  wordIndex: number,
   cmd: Command,
 ): string | undefined {
-  const wordIndex = argv.indexOf(word)
   return argv.find(
     (arg, index) =>
       index !== wordIndex &&
       !GLOBAL_FLAGS.includes(arg) &&
       !(arg === '--rebuild' && REBUILD_COMMANDS.includes(cmd)),
   )
+}
+
+/** `instanceof` that is false instead of throwing for a revoked Proxy. */
+function isBabystackError(error: unknown): error is BabystackError {
+  try {
+    return error instanceof BabystackError
+  } catch {
+    return false
+  }
 }
 
 /** The canonical command for a command word or alias, or `undefined` when there is none. */
@@ -94,7 +102,8 @@ function toCommand(word: string): Command | undefined {
 export async function run(argv: readonly string[]): Promise<RunResult> {
   const json = argv.includes('--json')
   const rebuild = argv.includes('--rebuild')
-  const raw = argv.find((arg) => !arg.startsWith('-'))
+  const rawIndex = argv.findIndex((arg) => !arg.startsWith('-'))
+  const raw = argv[rawIndex]
   const wantsHelp = argv.includes('--help') || argv.includes('-h')
   if (wantsHelp || raw === undefined || raw === 'help') return { code: 0, output: HELP }
 
@@ -104,7 +113,7 @@ export async function run(argv: readonly string[]): Promise<RunResult> {
       ? jsonFailure('UNKNOWN_COMMAND', `unknown command "${raw}"`)
       : { code: 1, output: `baby: unknown command "${raw}"\n\n${HELP}` }
   }
-  const unknown = findUnknownArgument(argv, raw, cmd)
+  const unknown = findUnknownArgument(argv, rawIndex, cmd)
   if (unknown !== undefined) {
     const message = `unknown argument "${unknown}" for baby ${cmd}`
     return json
@@ -125,11 +134,10 @@ export async function run(argv: readonly string[]): Promise<RunResult> {
         return await sleepCommand(json)
     }
   } catch (error) {
-    if (error instanceof BabystackError) {
+    if (isBabystackError(error)) {
       return failure(json, error.code, error.message, `${error.code}: ${error.message}`)
     }
-    const message = (error as { message?: unknown } | null)?.message
-    return failure(json, 'UNEXPECTED', typeof message === 'string' ? message : safeString(error))
+    return failure(json, 'UNEXPECTED', safeMessage(error) ?? safeString(error))
   }
 }
 

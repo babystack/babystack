@@ -3,11 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const cli = vi.hoisted(() => ({ run: vi.fn() }))
 vi.mock('../src/cli', () => ({ run: cli.run }))
 
-import { main } from '../src/main'
+import { ignoreEpipe, main } from '../src/main'
+
+const revokedProxy = (): object => {
+  const { proxy, revoke } = Proxy.revocable({}, {})
+  revoke()
+  return proxy
+}
 
 let stdout: ReturnType<typeof vi.spyOn>
 let stderr: ReturnType<typeof vi.spyOn>
 let exit: ReturnType<typeof vi.spyOn>
+const originalArgv = process.argv
 const originalExitCode = process.exitCode
 
 beforeEach(() => {
@@ -18,6 +25,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  process.stdout.off('error', ignoreEpipe)
+  process.argv = originalArgv
   vi.restoreAllMocks()
   process.exitCode = originalExitCode
 })
@@ -46,5 +55,39 @@ describe('main', () => {
     await main([])
     expect(stderr).toHaveBeenCalledWith('baby: [object Object]\n')
     expect(process.exitCode).toBe(1)
+  })
+
+  it('reports a revoked Proxy and a throwing message getter without throwing itself', async () => {
+    const throwingMessage = {
+      get message(): string {
+        throw new Error('getter')
+      },
+    }
+    for (const thrown of [revokedProxy(), throwingMessage]) {
+      stderr.mockClear()
+      cli.run.mockRejectedValue(thrown)
+      await main([])
+      expect(stderr).toHaveBeenCalledTimes(1)
+      expect(String(stderr.mock.calls[0]?.[0])).toMatch(/^baby: .+\n$/)
+      expect(process.exitCode).toBe(1)
+    }
+  })
+
+  it('defaults to the process arguments', async () => {
+    process.argv = ['node', 'baby', 'doctor', '--json']
+    cli.run.mockResolvedValue({ code: 0, output: '' })
+    await main()
+    expect(cli.run).toHaveBeenCalledWith(['doctor', '--json'])
+  })
+
+  it('ignores EPIPE on stdout and rethrows any other stream error', () => {
+    expect(() => ignoreEpipe(Object.assign(new Error('closed'), { code: 'EPIPE' }))).not.toThrow()
+    expect(() => ignoreEpipe(Object.assign(new Error('disk'), { code: 'EIO' }))).toThrow('disk')
+  })
+
+  it('attaches the EPIPE handler to stdout', async () => {
+    cli.run.mockResolvedValue({ code: 0, output: '' })
+    await main([])
+    expect(process.stdout.listeners('error')).toContain(ignoreEpipe)
   })
 })

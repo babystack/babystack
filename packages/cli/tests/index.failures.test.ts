@@ -196,6 +196,64 @@ describe('baby --help and unknown arguments', () => {
   })
 })
 
+describe('baby argument edge cases', () => {
+  it('UNKNOWN_ARGUMENT: "--", "--flag=value", an empty word and "help" after a command are rejected', async () => {
+    const cases: [string[], string][] = [
+      [['wake', '--'], '--'],
+      [['--', 'wake'], '--'],
+      [['wake', '--json=1'], '--json=1'],
+      [['wake', ''], ''],
+      [['wake', 'help'], 'help'],
+    ]
+    for (const [argv, arg] of cases) {
+      const result = await run([...argv, '--json'])
+      expect(JSON.parse(result.output)).toEqual({
+        ok: false,
+        code: 'UNKNOWN_ARGUMENT',
+        error: `unknown argument "${arg}" for baby wake`,
+      })
+    }
+    expect(runtime.wake).not.toHaveBeenCalled()
+  })
+
+  it('--help wins over an unknown command', async () => {
+    const result = await run(['frobnicate', '--help'])
+    expect(result.code).toBe(0)
+    expect(result.output).toContain('Usage: baby <command>')
+  })
+
+  it('--help with --json prints the help text, not JSON', async () => {
+    const result = await run(['wake', '--help', '--json'])
+    expect(result.output).toContain('Usage: baby <command> [--json] [--help]')
+  })
+
+  it('UNKNOWN_COMMAND: names that exist on Object.prototype are not commands', async () => {
+    for (const word of ['constructor', '__proto__']) {
+      const result = await run([word, '--json'])
+      expect(JSON.parse(result.output)).toMatchObject({ code: 'UNKNOWN_COMMAND' })
+    }
+  })
+
+  it('UNEXPECTED: a revoked Proxy and a throwing message getter report a string error', async () => {
+    const { proxy, revoke } = Proxy.revocable({}, {})
+    revoke()
+    const throwingMessage = {
+      get message(): string {
+        throw new Error('getter')
+      },
+    }
+    for (const thrown of [proxy, throwingMessage]) {
+      runtime.wake.mockRejectedValue(thrown)
+      const body = JSON.parse((await run(['wake', '--json'])).output) as {
+        code: string
+        error: unknown
+      }
+      expect(body.code).toBe('UNEXPECTED')
+      expect(typeof body.error).toBe('string')
+    }
+  })
+})
+
 describe('baby human failures (unchanged)', () => {
   it('prefixes a BabystackError with its code', async () => {
     runtime.wake.mockRejectedValue(new BabystackError('DOCKER_UNAVAILABLE', 'Docker is down'))
