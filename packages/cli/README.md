@@ -49,7 +49,7 @@ exits 0 without running anything.
 
 A command accepts one command word, `--json`, `--help` / `-h`, and `--rebuild` for `wake` (`up`) only.
 Any other argument (a misspelled flag, `--rebuild` on another command, a second word) is refused with
-`UNKNOWN_ARGUMENT` before the command runs, as are `--`, the `--flag=value` form, an empty word, and the word
+`UNKNOWN_ARGUMENT` before the command runs, as are `--`, a bare `-`, the `--flag=value` form, an empty word, and the word
 `help` after a command. `--help` wins over an unknown command and, with `--json`, still prints the usage text
 (not JSON); there is no per-command help text.
 

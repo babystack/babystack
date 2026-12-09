@@ -15,6 +15,7 @@ export function ignoreEpipe(error: NodeJS.ErrnoException): void {
  * ends). A rejected `run` is reported as `baby: <message>` on stderr with exit code 1.
  */
 export async function main(argv: readonly string[] = process.argv.slice(2)): Promise<void> {
+  process.stdout.off('error', ignoreEpipe) // once per process, even if main is called again
   process.stdout.on('error', ignoreEpipe)
   try {
     const result = await run(argv)

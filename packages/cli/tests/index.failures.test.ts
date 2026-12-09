@@ -197,9 +197,10 @@ describe('baby --help and unknown arguments', () => {
 })
 
 describe('baby argument edge cases', () => {
-  it('UNKNOWN_ARGUMENT: "--", "--flag=value", an empty word and "help" after a command are rejected', async () => {
+  it('UNKNOWN_ARGUMENT: "--", a bare "-", "--flag=value", an empty word and "help" after a command are rejected', async () => {
     const cases: [string[], string][] = [
       [['wake', '--'], '--'],
+      [['wake', '-'], '-'],
       [['--', 'wake'], '--'],
       [['wake', '--json=1'], '--json=1'],
       [['wake', ''], ''],

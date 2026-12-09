@@ -81,7 +81,7 @@ function findUnknownArgument(
 }
 
 /** `instanceof` that is false instead of throwing for a revoked Proxy. */
-function isBabystackError(error: unknown): error is BabystackError {
+function instanceOfBabystackError(error: unknown): error is BabystackError {
   try {
     return error instanceof BabystackError
   } catch {
@@ -134,7 +134,7 @@ export async function run(argv: readonly string[]): Promise<RunResult> {
         return await sleepCommand(json)
     }
   } catch (error) {
-    if (isBabystackError(error)) {
+    if (instanceOfBabystackError(error)) {
       return failure(json, error.code, error.message, `${error.code}: ${error.message}`)
     }
     return failure(json, 'UNEXPECTED', safeMessage(error) ?? safeString(error))

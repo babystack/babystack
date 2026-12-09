@@ -215,19 +215,18 @@ text, not JSON. There is no per-command help text. An unknown command without `-
 
 **Unknown arguments.** A command accepts one command word, `--json`, `--help` / `-h`, and (for `wake`) `--rebuild`.
 Anything else, such as a misspelled flag, `--rebuild` on another command, or a second word, is rejected before
-the command runs. `--`, the `--flag=value` form, an empty word, and the word `help` after a command are
+the command runs. `--`, a bare `-`, the `--flag=value` form, an empty word, and the word `help` after a command are
 rejected the same way: `baby: unknown argument "<arg>" for baby <command>`, then the usage text, exit `1`. With
 `--json` it is `{"ok":false,"code":"UNKNOWN_ARGUMENT","error":"unknown argument \"<arg>\" for baby <command>"}`
 with no usage text. The command word is checked first, so an unknown command still reports `UNKNOWN_COMMAND`.
 
 **Failures.** A `BabystackError` prints as `baby: <CODE>: <message>`; any other error as `baby: <message>`;
 with `--json`, as `{"ok":false,"code":"<CODE>","error":"<message>"}`: `code` and `error` are always present, and
-`error` is the message without the code prefix. `code` is a `BabystackError` code (section 12) or a CLI-only
-value (section 12): `NOT_AWAKE`, `CHECKS_FAILED`, `UNKNOWN_COMMAND`, `UNKNOWN_ARGUMENT` or
-`UNEXPECTED`. `home` and `reset` with
-nothing running fail with ``nothing is awake — run `baby wake` first`` (`NOT_AWAKE`; human output
-`baby: <message>`). `baby doctor` exits `1` when any non-warning check fails; with `--json` it reports
-`CHECKS_FAILED` and keeps its `checks` array. An unknown command with `--json` reports
+`error` is the message without the code prefix. `code` is a `BabystackError` code (section 12) or a CLI-only value
+(section 12): `NOT_AWAKE`, `CHECKS_FAILED`, `UNKNOWN_COMMAND`, `UNKNOWN_ARGUMENT` or `UNEXPECTED`. `home` and `reset`
+with nothing running fail with ``nothing is awake — run `baby wake` first`` (`NOT_AWAKE`; human output `baby:
+<message>`). `baby doctor` exits `1` when any non-warning check fails; with `--json` it reports `CHECKS_FAILED` and
+keeps its `checks` array. An unknown command with `--json` reports
 `{"ok":false,"code":"UNKNOWN_COMMAND","error":"unknown command \"<x>\""}` with no usage text.
 
 ## 11. Environment variables
