@@ -112,10 +112,11 @@ one-time setup.
 
 Not done, recorded here so it survives a review thread:
 
-- **Trusted Publisher bindings have never been exercised.** `v0.1.0` of every package was published by hand,
-  without provenance, so no binding has been used by a release. Reading a binding needs an authenticated
-  maintainer (`npm trust list <package>`), so no CI gate can cover it. Check all seven before the first
-  tagged release: a missing binding publishes the packages before it and then fails, immutably.
+- **Trusted Publisher bindings are exercised, but no CI gate reads them.** 0.2.0 (December 9, 2026) published all
+  seven packages through them, with provenance. Reading a binding needs an authenticated maintainer
+  (`npm trust list <package>`), so no CI gate can cover a binding that is later changed or removed: a missing
+  binding publishes the packages before it and then fails, immutably. Check all seven before adding a package or
+  changing the workflow's name or environment.
 - **"Require 2FA and disallow tokens" is documented as configured and is not machine-checkable** either: the
   same one-time check.
 - **No clean-room install of the published tarballs.** The smoke test loads the built packages by name from the
