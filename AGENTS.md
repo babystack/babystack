@@ -1,9 +1,9 @@
 # AGENTS.md — babystack
 
 babystack gives every coding-agent task and every test run its own fresh, seeded, disposable copy of the app's
-**real** backing services in Docker — **real MySQL today**. Pre-1.0: `0.1.0` is on npm and interfaces may still
-change. What it does and how to use it: [README.md](README.md); how it works:
-[docs/guide/architecture.md](docs/guide/architecture.md); the public surface:
+**real** backing services in Docker — **real MySQL today**. Pre-1.0: interfaces may still change; the released
+version is on npm and in [CHANGELOG.md](CHANGELOG.md). What it does and how to use it: [README.md](README.md); how it
+works: [docs/guide/architecture.md](docs/guide/architecture.md); the public surface:
 [docs/guide/api-reference.md](docs/guide/api-reference.md); what is planned: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Personal project, not affiliated with any employer. Commits in this repo use the maintainer's GitHub noreply
