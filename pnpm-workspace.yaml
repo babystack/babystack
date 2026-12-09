@@ -5,7 +5,7 @@ packages:
 # Single source of truth for shared tooling versions — every package.json references these
 # as "catalog:". Bump here once; pnpm applies it everywhere.
 #
-# TypeScript = DUAL-COMPILER (see ENGINEERING-STANDARDS, "Adopting a new language version…"):
+# TypeScript = DUAL-COMPILER — a new compiler is adopted as an extra gate before it becomes the primary:
 #   the primary `typescript` is pinned to TS 6.0 — the newest STABLE the type-aware lint stack
 #   supports (typescript-eslint peers `typescript <6.1.0`). The native TS 7 runs as a forward-compat
 #   `--noEmit` gate via the `typescript-next` alias in the root package.json (`typecheck:next`, folded
@@ -24,6 +24,20 @@ catalog:
   prettier: ^3.9.5
   dependency-cruiser: ^18.1.0
   turbo: ^2.10.5
-  '@changesets/cli': ^2.31.0
+  '@changesets/cli': ^3.1.0
   husky: ^9.1.7
   lint-staged: ^17.0.8
+
+# Supply-chain cooldown: never resolve a version published less than 7 days ago, even on a frozen install. A
+# compromised release is usually caught and yanked within days. In MINUTES.
+minimumReleaseAge: 10080
+
+# Dependency install scripts are off unless listed here (pnpm 11 and later fail the install on any that are neither
+# allowed nor denied). esbuild's postinstall only re-verifies the native binary it already ships as an optional
+# per-platform package, so it is denied: if a platform lacks that binary the build fails at the first esbuild call.
+allowBuilds:
+  esbuild: false
+
+# `pnpm run` and `pnpm exec` never install on their own: a manifest that drifted from the lockfile fails loudly
+# instead of being silently re-resolved inside a commit hook.
+verifyDepsBeforeRun: error
