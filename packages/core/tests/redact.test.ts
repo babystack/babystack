@@ -68,6 +68,10 @@ describe('redactSecrets', () => {
     expect(redactSecrets(`mysql://root:${long}`)).toBe('mysql://root:***')
   })
 
+  it('fails closed on a URL with a port and over 1024 characters before any space', () => {
+    expect(redactSecrets(`https://host:443/${'p'.repeat(1100)} done`)).toBe('https://host:*** done')
+  })
+
   it('redacts a JWT that follows a hyphen', () => {
     expect(redactSecrets('x-eyJhbGci.eyJzdWIi.c2ln')).toBe('x-***')
   })

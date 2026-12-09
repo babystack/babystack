@@ -20,7 +20,8 @@ export function redactSecrets(text: string, literals: readonly string[] = []): s
   //    The scheme and user are length-bounded and a password is either up to 1024 characters before an `@`,
   //    or anything longer (redacted even with no `@`: failing closed), so a long crafted input (many
   //    `a://b:` with no `@`) costs a bounded scan per position — linear, not quadratic. A user name over 256
-  //    characters is not matched.
+  //    characters is not matched, and a URL with a port and over 1024 characters before any space or `@` is
+  //    cut after the port (the price of failing closed).
   out = out.replace(
     /([a-z][a-z0-9+.-]{0,31}:\/\/[^\s:/@]{1,256}:)(?:[^\s@]{1,1024}@|[^\s@]{1025,})/gi,
     (match, prefix: string) => `${prefix}***${match.endsWith('@') ? '@' : ''}`,
