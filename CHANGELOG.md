@@ -9,7 +9,7 @@ All notable changes to babystack are recorded here, in the
 
 - Releases are now published from a pushed version tag, with npm provenance.
 - **@babystack/vitest:** the `vitest` peer dependency is now `>=4`, the major CI tests (it was `>=2`, but no
-  earlier major was ever tested).
+  earlier major was ever tested). Projects on Vitest 2 or 3 stay on 0.1.x.
 
 ## [0.1.0] — 2026-07-21
 
