@@ -300,13 +300,27 @@ async function baselineCacheCheck(): Promise<Check> {
 // a read buried inside multi-line call arguments (that needs a parser) — see docs/guide/getting-started.md.
 const ASSIGN_READ =
   /^(?:export\s+)?(?:const|let|var)\s+\w+\s*=(?![ \t]*(?:async\b|function\b|\([^)]*\)\s*=>|[\w$]+\s*=>))[^\n]*\bDATABASE_URL\b/
-const DESTRUCTURE_READ =
-  /^(?:export\s+)?(?:const|let|var)\s*\{[^}]*\bDATABASE_URL\b[^}]*\}\s*=\s*[^\n]*\bprocess\.env\b/
+// `const { … } = <rest>`: one linear match; the DATABASE_URL and process.env tests run on its parts, so no two
+// open-ended repeats compete for the same characters (which made the old single pattern quadratic).
+const DESTRUCTURE = /^(?:export\s+)?(?:const|let|var)\s*\{([^}]*)\}\s*=([^\n]*)/
+const destructuresEnvTooEarly = (line: string): boolean => {
+  const match = DESTRUCTURE.exec(line)
+  return (
+    match !== null &&
+    /\bDATABASE_URL\b/.test(match[1] ?? '') &&
+    /\bprocess\.env\b/.test(match[2] ?? '')
+  )
+}
+/** The line with any `//` comment removed (indexOf, not a regex, so a long line stays linear). */
+const withoutLineComment = (line: string): string => {
+  const start = line.indexOf('//')
+  return start === -1 ? line : line.slice(0, start)
+}
 export function readsEnvTooEarly(source: string): boolean {
   return source
     .split('\n')
-    .map((line) => line.replace(/\/\/.*$/, '')) // ignore line-comment text (avoids false positives)
-    .some((line) => ASSIGN_READ.test(line) || DESTRUCTURE_READ.test(line))
+    .map(withoutLineComment) // ignore line-comment text (avoids false positives)
+    .some((line) => ASSIGN_READ.test(line) || destructuresEnvTooEarly(line))
 }
 
 async function envReadCheck(): Promise<Check> {
