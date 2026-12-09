@@ -7,11 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const createStackMock = vi.hoisted(() => vi.fn())
 
 vi.mock('@babystack/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@babystack/core')>()),
+  ...(await importOriginal<Record<string, unknown>>()),
   createStack: createStackMock,
 }))
 vi.mock('@babystack/docker', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@babystack/docker')>()
+  const actual = await importOriginal<Record<string, unknown>>()
   class AvailableDocker {
     isAvailable = async (): Promise<boolean> => true
   }
