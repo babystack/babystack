@@ -142,7 +142,7 @@ A runnable app is in
 | `BabystackConfig`, `ServiceConfig`, `MysqlService`, `BaselineConfig`, `TestPolicy`                                                                              | types (re-export)    | From core.                                                                                              |
 | `loadConfig`, `provisionStack`, `leaseEnv`, `resolveMysqlService`, `toProvisionSpec`, `toSeedSpec`, `buildEnvAllowlist`, `createMysqlAdapter`, `AdapterOptions` | re-exports           | From `@babystack/runtime`; advanced.                                                                    |
 
-The package is ESM-only and has a peer dependency on `vitest >=2`. Full details:
+The package is ESM-only and has a peer dependency on `vitest >=4`, the major CI tests. Full details:
 [API reference](https://github.com/babystack/babystack/blob/main/docs/guide/api-reference.md#4-babystackvitest).
 
 ## Environment variables

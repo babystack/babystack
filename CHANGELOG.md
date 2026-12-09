@@ -15,6 +15,8 @@ All notable changes to babystack are recorded here, in the
 - Releases are now published from a pushed version tag, with npm provenance.
 - **@babystack/cli:** `baby --json` failures now report `{ "ok": false, "code": "<CODE>", "error": "<message>" }`: the error code is its own field instead of a prefix of `error`, and every failure carries both. The CLI-only codes are `UNEXPECTED` (not a babystack error), `NOT_AWAKE` (nothing is awake), `CHECKS_FAILED` (`baby doctor` with a failing check, which also keeps `checks`) and `UNKNOWN_COMMAND`.
 - **babystack:** the README leads with what babystack gives coding-agent tasks and test runs.
+- **@babystack/vitest:** the `vitest` peer dependency is now `>=4`, the major CI tests (it was `>=2`, but no
+  earlier major was ever tested). Projects on Vitest 2 or 3 stay on 0.1.x.
 
 ### Security
 

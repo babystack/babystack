@@ -165,7 +165,7 @@ export default defineConfig({
 > ⚠️ **`pool: 'forks'` is mandatory.** Per-worker env injection relies on separate processes with separate
 > `process.env`. Under `pool: 'threads'`, workers share one `process.env`, the last write wins, and tests
 > randomly connect to the wrong worker's database. `forks` is Vitest's default, but set it explicitly.
-> Requires **Vitest 2+** (developed against 4).
+> Requires **Vitest 4+**, the major CI tests.
 
 Your test — unchanged:
 

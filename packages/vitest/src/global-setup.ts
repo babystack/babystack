@@ -5,7 +5,7 @@ import type { ProvidedContext } from 'vitest'
 import './provided'
 
 // Vitest 4 stopped exporting `GlobalSetupContext`, so we type the slice we use structurally. The runtime
-// object Vitest passes to globalSetup exposes `provide` across the whole `vitest >=2` peer range.
+// object Vitest passes to globalSetup exposes `provide` across the `vitest >=4` peer range.
 interface GlobalSetupContext {
   provide<K extends keyof ProvidedContext & string>(key: K, value: ProvidedContext[K]): void
 }
