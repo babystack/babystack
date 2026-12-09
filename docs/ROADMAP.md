@@ -12,6 +12,7 @@ promise — see the note at the bottom.
 - [Shipped today](#shipped-today)
 - [Engines: MySQL only, for now](#engines-mysql-only-for-now)
 - [Planned / exploring](#planned--exploring)
+- [Release flow and owed work](#release-flow-and-owed-work)
 - [A note on priorities](#a-note-on-priorities)
 
 ## Shipped today
@@ -99,6 +100,27 @@ matters to you, [open an issue](https://github.com/babystack/babystack/issues) a
   (Claude Code, Cursor) through MCP, alongside the `baby` CLI that already serves it.
 - **`baby init`** — auto-detect your migrate/seed commands and scaffold `babystack.config.ts` (today you
   hand-write it).
+
+## Release flow and owed work
+
+A release starts when a maintainer pushes a `vX.Y.Z` tag. All seven packages move together at one version, with
+one hand-written root `CHANGELOG.md`. A read-only `verify` job runs the whole gate, packs the tarballs and
+leak-scans them; after one approval on GitHub, a gated `publish` job publishes those exact tarballs with a pinned
+npm and build provenance, and a last job checks the registry before it creates the GitHub Release. The approval is
+the release: there is no second, staged-publish step. See [`RELEASING.md`](../RELEASING.md) for the steps and the
+one-time setup.
+
+Not done, recorded here so it survives a review thread:
+
+- **Trusted Publisher bindings have never been exercised.** `v0.1.0` of every package was published by hand,
+  without provenance, so no binding has been used by a release. Reading a binding needs an authenticated
+  maintainer (`npm trust list <package>`), so no CI gate can cover it. Check all seven before the first
+  tagged release: a missing binding publishes the packages before it and then fails, immutably.
+- **"Require 2FA and disallow tokens" is documented as configured and is not machine-checkable** either: the
+  same one-time check.
+- **No clean-room install of the published tarballs.** The smoke test loads the built packages by name from the
+  workspace, not from a packed tarball installed into an empty directory, so a broken `files` list or
+  `exports` map could still ship.
 
 ## A note on priorities
 

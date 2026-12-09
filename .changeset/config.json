@@ -1,11 +1,22 @@
 {
-  "$schema": "https://unpkg.com/@changesets/config@3.0.0/schema.json",
-  "changelog": "@changesets/cli/changelog",
+  "$schema": "https://unpkg.com/@changesets/config@4.0.1/schema.json",
+  "changelog": false,
   "commit": false,
-  "fixed": [],
+  "fixed": [
+    [
+      "babystack",
+      "@babystack/cli",
+      "@babystack/core",
+      "@babystack/docker",
+      "@babystack/mysql",
+      "@babystack/runtime",
+      "@babystack/vitest"
+    ]
+  ],
   "linked": [],
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": []
+  "ignore": [],
+  "privatePackages": { "version": false, "tag": false }
 }
