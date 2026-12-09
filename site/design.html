@@ -429,22 +429,25 @@
               <div class="klabel">cold · once</div>
               <p>
                 build/load the baseline → <code class="chip chip-beige">mysqldump</code> → cache to
-                <code class="chip chip-beige">.babystack/cache</code>, keyed by a content hash of
-                the inputs.
+                <code class="chip chip-beige">.babystack/cache</code>, reused while a content hash
+                of the inputs is unchanged.
               </p>
             </div>
             <div class="card">
               <div class="klabel">warm · reuse</div>
               <p>
-                next run: hash matches → <strong>skip the build entirely</strong>. No scripts, no
-                DB. Rebuild only when an input changes. In CI: cache the dir.
+                next <code class="chip chip-beige">baby wake</code>: hash matches →
+                <strong>skip the build entirely</strong>. No scripts, no DB. Rebuild only when an
+                input changes. A Vitest run rebuilds the baseline every time today; reuse across
+                Vitest runs is planned.
               </p>
             </div>
             <div class="card">
               <div class="klabel">hot · per file</div>
               <p>
-                create a DB + load the cached dump (~0.3–2s). Later: warm pool + async reset, then
-                copy-on-write clone (sub-second).
+                create a DB + load the dump: ~250 ms per test file on the example app (measured;
+                method on the <a href="./why.html">why page</a>). Later: warm pool + async reset,
+                then copy-on-write clone.
               </p>
             </div>
           </div>

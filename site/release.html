@@ -300,9 +300,15 @@
           <div class="callout" style="margin-top: 24px">
             <p>
               MySQL has no in-server template — so babystack never markets a
-              single-digit-millisecond clone. Speed comes from per-worker databases + baseline reuse
-              (a pre-warmed pool + async reset land next). The first honest measure:
-              <strong>~7s cold, end-to-end</strong>.
+              single-digit-millisecond clone. Speed comes from per-worker databases and one baseline
+              build per run, shared by all workers. Reusing the baseline across Vitest runs, a
+              pre-warmed pool and async reset are planned. The first measure:
+              <strong>~7s cold, end-to-end</strong> for a 4-file parallel suite on 4 forked workers
+              against real <code class="chip chip-beige">mysql:8.4</code> (image already pulled),
+              measured in July 2026 on an 11-core Mac via Colima. That covers provisioning, one
+              baseline build, 4 leases and teardown; each file waits 500 ms on purpose, which
+              dominates the test time. The example app's numbers are on the
+              <a href="./why.html">why page</a>.
             </p>
           </div>
         </div>
