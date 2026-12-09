@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>babystack link-preview banner</title>
+    <style>
+      /* Sized in vw so one design renders at 1200x630 (site) and 1280x640 (repository). */
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #fcf1e4;
+        overflow: hidden;
+      }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3.6vw;
+        padding: 0 6vw;
+        box-sizing: border-box;
+        width: 100vw;
+        height: 100vh;
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        color: #1c1710;
+      }
+      img {
+        width: 31vw;
+        height: 31vw;
+        flex: none;
+      }
+      .copy {
+        flex: 1;
+        min-width: 0;
+      }
+      .name {
+        font-size: 7.6vw;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1;
+        color: #2246e6;
+      }
+      .claim {
+        margin-top: 1.9vw;
+        font-size: 3vw;
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+      }
+      .facts {
+        margin-top: 2.6vw;
+        font-size: 1.6vw;
+        line-height: 1.35;
+        color: #5f5747;
+      }
+    </style>
+  </head>
+  <body>
+    <img src="../../../assets/logo-light.png" alt="" />
+    <div class="copy">
+      <div class="name">babystack</div>
+      <div class="claim">A local baby of your production stack.</div>
+      <div class="facts">
+        Real MySQL in Docker · zero test code · an undo button for coding agents
+      </div>
+    </div>
+  </body>
+</html>

@@ -178,16 +178,17 @@ its README.)
 
 | Code                                                                                                                    | Raised by                                        | What you see                                                                                                                                                                                                             |
 | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CONFIG_NOT_FOUND`                                                                                                      | `loadConfig` (every entry point that loads it)   | `No babystack config at <absolute path>. …` The file does not exist; run from the folder holding `babystack.config.ts`, or set `BABYSTACK_CONFIG` or pass the path.                                                      |
 | `CONFIG_INVALID`                                                                                                        | `loadConfig`                                     | `<absolute path> must default-export defineConfig({ ... }).` Also any `defineConfig` error, because `loadConfig` re-runs the same checks.                                                                                |
 | `CONFIG_INVALID`                                                                                                        | `resolveMysqlService` (every entry point)        | `Exactly one service is supported; got N.` when there are zero or several services.                                                                                                                                      |
 | `CONFIG_INVALID`                                                                                                        | `resolveMysqlService`                            | `Only the 'mysql' engine is supported; service "<name>" is '<engine>'.`                                                                                                                                                  |
 | `DOCKER_UNAVAILABLE`                                                                                                    | `provisionStack`, `wake`, `findRunning`, `sleep` | ``Docker engine is not reachable — is it running? Check with `docker info`.``                                                                                                                                            |
 | `PROVISION_FAILED`, `WAIT_READY_TIMEOUT`, `BASELINE_BUILD_FAILED`, `BASELINE_CORRUPT`, `LEASE_FAILED`, `DISPOSE_FAILED` | passed through from the adapter                  | See [`@babystack/mysql`](https://github.com/babystack/babystack/blob/main/packages/mysql/README.md#errors) and [`@babystack/docker`](https://github.com/babystack/babystack/blob/main/packages/docker/README.md#errors). |
 
-`loadConfig` can also fail with the underlying import error when the config file is missing or throws while
-loading. `wake` disposes a container it just provisioned if waiting or seeding fails, so a failed `wake`
-leaves nothing running. The CLI prints these as `baby: <CODE>: <message>` (or `{"ok":false,"error":…}` with
-`--json`) and exits 1.
+`loadConfig` also fails with the underlying error when the config file exists but throws while loading (for
+example because it imports a module that is missing); that is not reported as `CONFIG_NOT_FOUND`. `wake` disposes a container it just provisioned if waiting or seeding fails, so a failed `wake`
+leaves nothing running. The CLI prints these as `baby: <CODE>: <message>` (or
+`{"ok":false,"code":"<CODE>","error":"<message>"}` with `--json`) and exits 1.
 
 ## Related documents
 

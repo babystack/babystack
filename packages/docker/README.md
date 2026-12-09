@@ -22,18 +22,18 @@ package. You normally never import it directly; `@babystack/mysql` does.
 
 `DockerBackend` methods:
 
-| Method                             | Behaviour                                                                                                                                                                                  |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `isAvailable()`                    | Runs `docker info`; returns a boolean and never throws (`docker` missing from `PATH` is just `false`).                                                                                     |
-| `provision(options)`               | `docker run -d` with the owner label, an optional run label, extra labels and env, publishing the container port on an ephemeral `127.0.0.1` host port. Returns `{ id, host, port }`.      |
-| `hostPort(id, containerPort)`      | `docker port`; returns the loopback host and the mapped port.                                                                                                                              |
-| `find(labels)`                     | `docker ps -q` filtered by all given labels: the **running** containers that match. This is how a later command rediscovers a container. A failed `docker ps` throws `DOCKER_UNAVAILABLE`. |
-| `inspectEnv(id)`                   | `docker inspect` of the container's env as a name-to-value map (used to recover a minted password that lives only in Docker).                                                              |
-| `exec(id, argv, { stdin?, env? })` | `docker exec`. Env values are forwarded **by name** (`-e NAME`), so a secret never appears in an argv.                                                                                     |
-| `waitReady(id, probe, options?)`   | Retries an authenticated probe command inside the container until it exits 0 (not a bare port ping). Defaults: 30 000 ms timeout, 500 ms interval, measured with the injected `Clock`.     |
-| `logs(id)`                         | `docker logs`, stdout and stderr joined (diagnostics).                                                                                                                                     |
-| `dispose(id)`                      | `docker rm -f -v`: the container **and** its volumes. Idempotent: "no such container" is success.                                                                                          |
-| `gc({ exceptRunId? })`             | Removes every container carrying the owner label (running or stopped), optionally sparing one run id. Returns the removed ids. Never touches a container without the owner label.          |
+| Method                             | Behaviour                                                                                                                                                                                                                                         |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isAvailable()`                    | Runs `docker info`; returns a boolean and never throws (`docker` missing from `PATH` is just `false`).                                                                                                                                            |
+| `provision(options)`               | `docker run -d` with the owner label, an optional run label, extra labels and env, publishing the container port on an ephemeral `127.0.0.1` host port. Env values are passed **by name** (`-e NAME`), like `exec`. Returns `{ id, host, port }`. |
+| `hostPort(id, containerPort)`      | `docker port`; returns the loopback host and the mapped port.                                                                                                                                                                                     |
+| `find(labels)`                     | `docker ps -q` filtered by all given labels: the **running** containers that match. This is how a later command rediscovers a container. A failed `docker ps` throws `DOCKER_UNAVAILABLE`.                                                        |
+| `inspectEnv(id)`                   | `docker inspect` of the container's env as a name-to-value map (used to recover a minted password that lives only in Docker).                                                                                                                     |
+| `exec(id, argv, { stdin?, env? })` | `docker exec`. Env values are forwarded **by name** (`-e NAME`), so a secret never appears in an argv.                                                                                                                                            |
+| `waitReady(id, probe, options?)`   | Retries an authenticated probe command inside the container until it exits 0 (not a bare port ping). Defaults: 30 000 ms timeout, 500 ms interval, measured with the injected `Clock`.                                                            |
+| `logs(id)`                         | `docker logs`, stdout and stderr joined (diagnostics).                                                                                                                                                                                            |
+| `dispose(id)`                      | `docker rm -f -v`: the container **and** its volumes. Idempotent: "no such container" is success.                                                                                                                                                 |
+| `gc({ exceptRunId? })`             | Removes every container carrying the owner label (running or stopped), optionally sparing one run id. Returns the removed ids. Never touches a container without the owner label.                                                                 |
 
 Also exported: `NodeCommandRunner` and `SystemClock` (the real `CommandRunner` and `Clock` ports from core),
 `dockerEnvAllowlist`, and the constants `OWNER_LABEL` and `RUN_LABEL`.
@@ -66,6 +66,10 @@ This package writes **no files** and keeps **no state of its own**. Docker is th
   `baby reset` and `baby sleep` find the exact container `baby wake` started.
 - **The minted password lives only in the container's environment** (`MYSQL_ROOT_PASSWORD`) and is read
   back with `docker inspect` when needed. It is never written to a file by babystack.
+- **No secret in an argv.** `provision` and `exec` pass env to `docker` by name (`-e NAME`); each value rides
+  in the `docker` process's own environment, so the host's process list never shows it. A name must not be
+  one the `docker` CLI itself reads (`PATH`, `HOME`, `DOCKER_*`), since it would replace that setting for
+  the call.
 - There is no daemon, no PID file and no lock file.
 
 ## Worked examples
