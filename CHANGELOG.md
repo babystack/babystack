@@ -5,6 +5,20 @@ All notable changes to babystack are recorded here, in the
 
 ## [Unreleased]
 
+### Added
+
+- **@babystack/core:** `isBabystackError(value)`, a brand check that works when two copies of core are installed, where `instanceof` fails, and never throws.
+
+### Removed
+
+- **@babystack/core:** the error codes `ENV_READ_TOO_EARLY` and `NOT_IMPLEMENTED`, which nothing ever threw.
+
+### Fixed
+
+- **@babystack/runtime:** a corrupt or tampered baseline sidecar (invalid JSON, a missing or mistyped field, or a `ref` other than the service's own dump) is reported as `BASELINE_CORRUPT`, and `baby wake` rebuilds it instead of trusting it; `baby home` and `baby reset` report the error instead of "nothing is awake". Sidecars written by 0.1.0 pass the new checks unchanged.
+- **@babystack/runtime:** a config file or a watched `invalidateWhenChanged` file that exists but cannot be read fails with `CONFIG_INVALID` instead of being silently left out of the invalidation hash, which could have kept a stale baseline after the file changed.
+- **@babystack/docker:** `gc` throws `DOCKER_UNAVAILABLE` when `docker ps` fails and one `DISPOSE_FAILED` naming the containers it could not remove (after trying all), instead of returning an empty list or ignoring failed removals.
+
 ## [0.2.0] — 2026-12-09
 
 ### Added

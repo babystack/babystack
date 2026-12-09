@@ -118,16 +118,35 @@ export type BabystackErrorCode =
   | 'BASELINE_CORRUPT'
   | 'LEASE_FAILED'
   | 'DISPOSE_FAILED'
-  | 'ENV_READ_TOO_EARLY'
-  | 'NOT_IMPLEMENTED'
+
+/** The brand every {@link BabystackError} carries. A registered symbol is the same value in every copy of
+ * this package, which is what lets {@link isBabystackError} recognise an error built by another copy. */
+const BRAND = Symbol.for('babystack.error')
 
 /** Typed error: callers branch on `code`, never on a thrown message string. */
 export class BabystackError extends Error {
   readonly code: BabystackErrorCode
+  readonly [BRAND] = true
 
   constructor(code: BabystackErrorCode, message: string, options?: ErrorOptions) {
     super(message, options)
     this.name = 'BabystackError'
     this.code = code
+  }
+}
+
+/**
+ * True when `value` is a {@link BabystackError}, including one built by a second installed copy of this
+ * package, where `instanceof` is false. It reads a brand and never throws, even for a revoked Proxy.
+ */
+export function isBabystackError(value: unknown): value is BabystackError {
+  try {
+    if (typeof value !== 'object' || value === null) return false
+    return (
+      (value as Record<symbol, unknown>)[BRAND] === true &&
+      typeof (value as { code?: unknown }).code === 'string'
+    )
+  } catch {
+    return false
   }
 }

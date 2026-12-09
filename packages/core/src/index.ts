@@ -10,7 +10,7 @@ export type {
   EngineAdapter,
   BabystackErrorCode,
 } from './types'
-export { BabystackError } from './types'
+export { BabystackError, isBabystackError } from './types'
 
 export type { Clock, CommandRunner, CommandResult, CommandOptions } from './ports'
 

@@ -3,8 +3,8 @@
  *
  * The two hooks consumers wire into `vitest.config.ts` live at their own subpaths (so Vitest imports each
  * as its own module): `@babystack/vitest/global-setup` (once, main process) and `@babystack/vitest/setup`
- * (per file, in each worker). This entrypoint re-exports the shared resolver/lifecycle helpers from
- * `@babystack/runtime` for programmatic use (the same helpers the `baby` CLI uses).
+ * (per file, in each worker). This entrypoint re-exports a subset of the `@babystack/runtime` resolver and
+ * lifecycle helpers (listed below) for programmatic use; it does not re-export the `baby` CLI helpers.
  *
  * It also re-exports `defineConfig` (and the config types) from `@babystack/core`, so the Vitest wedge is a
  * SINGLE install: `pnpm add -D @babystack/vitest`, then `import { defineConfig } from '@babystack/vitest'` in

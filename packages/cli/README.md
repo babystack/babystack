@@ -186,7 +186,7 @@ nothing changed.
 | `PROVISION_FAILED`, `WAIT_READY_TIMEOUT`, `LEASE_FAILED`, `DISPOSE_FAILED` | from the adapter             | See the [`@babystack/mysql`](https://github.com/babystack/babystack/blob/main/packages/mysql/README.md#errors) and [`@babystack/docker`](https://github.com/babystack/babystack/blob/main/packages/docker/README.md#errors) READMEs. |
 
 `baby doctor` reports problems as check lines instead of throwing. Its `env-read` check is a warning (the
-`ENV_READ_TOO_EARLY` heuristic): it flags a module-level `DATABASE_URL` read in `src/` that would run before
+too-early `DATABASE_URL` read heuristic): it flags a module-level `DATABASE_URL` read in `src/` that would run before
 the URL exists. Its `cache` check warns when `baseline.build` is set but `invalidateWhenChanged` is empty,
 which makes every `wake` rebuild.
 

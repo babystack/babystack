@@ -208,8 +208,7 @@ export const pool = () => (_pool ??= mysql.createPool(process.env.DATABASE_URL!)
 
 If you get it wrong today, you'll see connection errors (or a hit against the wrong DB). **`baby doctor`
 scans `src/` for this and names the likely offending module** (a fail-fast warning). A _runtime_
-`ENV_READ_TOO_EARLY` diagnostic emitted at connect time (to explain the flake in the moment) is still
-deferred — the error code is reserved but not yet thrown.
+diagnostic emitted at connect time (to explain the flake in the moment) is still deferred.
 
 ## What one `pnpm test` actually does
 
@@ -281,7 +280,7 @@ from `docker inspect` — no password is ever written to a file.
 
 The preflight that de-risks setup: Node major (`>=22`), a reachable Docker engine, a valid
 `babystack.config.ts`, and a source-scan of `src/` for a too-early `DATABASE_URL` read (the
-`ENV_READ_TOO_EARLY` heuristic — a **warning**, not a failure: it catches the #1 footgun of capturing the URL
+`env-read` check — a **warning**, not a failure: it catches the #1 footgun of capturing the URL
 at import before babystack injects it). Non-zero exit if a hard check fails.
 
 ```

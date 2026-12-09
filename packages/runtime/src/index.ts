@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { access, mkdir, readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
@@ -8,6 +8,7 @@ import {
   computeInvalidationHash,
   createStack,
   defineConfig,
+  isBabystackError,
 } from '@babystack/core'
 import { glob } from 'tinyglobby'
 import type {
@@ -24,6 +25,8 @@ import type {
 } from '@babystack/core'
 import { DockerBackend, NodeCommandRunner, RUN_LABEL, SystemClock } from '@babystack/docker'
 import { MysqlAdapter } from '@babystack/mysql'
+import { findRunningWith } from './find-running'
+import { readBaselineSidecar, writeBaselineSidecar } from './sidecar'
 import { newRunId, runCachePath, sweepStaleRunCaches, removeRunCacheDir } from './run-cache'
 
 /** How to tear down the stack at the end of a run (from `service.test.cleanup`; default `'destroy'`). */
@@ -273,34 +276,6 @@ function sessionAdapter(
   return { adapter, name, service, cacheDir }
 }
 
-// The baseline metadata sidecar — {ref, checksum, …}, NO secrets — so a later `baby home` can reload +
-// integrity-check the baseline without re-running the seed. Lives beside the dump in the project cache dir.
-function baselineSidecarPath(cacheDir: string, service: string): string {
-  return resolve(cacheDir, 'baselines', service, 'baseline.json')
-}
-async function writeBaselineSidecar(
-  cacheDir: string,
-  service: string,
-  baseline: Baseline,
-): Promise<void> {
-  // Write through the SAME path helper that readBaselineSidecar reads from — one derivation, so the write
-  // and read can never diverge (a divergence would be a silent permanent cache miss, or a read of the wrong
-  // file). It resolves to `<cacheDir>/baselines/<service>/baseline.json`, beside the adapter's dump.
-  const path = baselineSidecarPath(cacheDir, service)
-  await mkdir(dirname(path), { recursive: true })
-  await writeFile(path, JSON.stringify(baseline, null, 2), 'utf8')
-}
-async function readBaselineSidecar(
-  cacheDir: string,
-  service: string,
-): Promise<Baseline | undefined> {
-  try {
-    return JSON.parse(await readFile(baselineSidecarPath(cacheDir, service), 'utf8')) as Baseline
-  } catch {
-    return undefined // absent/unreadable → treated as "no baseline yet"
-  }
-}
-
 /**
  * The current invalidation hash for this project's baseline: config text + build commands + engine image +
  * baseline-format version + the CONTENTS of every `invalidateWhenChanged` glob. A cached baseline whose
@@ -312,7 +287,22 @@ export async function resolveInvalidation(
   configPath?: string,
 ): Promise<string> {
   const abs = resolveConfigPath(configPath)
-  const configText = await readFile(abs, 'utf8').catch(() => JSON.stringify(service))
+  // The config text is the first input to the hash. A file that does not exist is a programmatic config with
+  // nothing on disk to ignore, so the service itself stands in for it. A file that exists but cannot be read
+  // must fail: hashing anything else would silently ignore its text, and an edit to it could keep a stale baseline.
+  let configText: string
+  try {
+    configText = await readFile(abs, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw new BabystackError(
+        'CONFIG_INVALID',
+        `cannot read the config file ${abs} to compute the baseline invalidation hash: ${(error as Error).message}`,
+        { cause: error },
+      )
+    }
+    configText = JSON.stringify(service)
+  }
   const patterns = service.baseline?.invalidateWhenChanged ?? []
   const files: { path: string; contents: string }[] = []
   if (patterns.length > 0) {
@@ -323,8 +313,20 @@ export async function resolveInvalidation(
     // stale-serve direction the trust cliff forbids; over-matching a stray dotfile only over-invalidates.
     const matches = await glob([...patterns], { cwd, dot: true, onlyFiles: true })
     for (const rel of matches) {
-      const contents = await readFile(resolve(cwd, rel), 'utf8').catch(() => undefined)
-      if (contents !== undefined) files.push({ path: rel, contents })
+      // A file that vanished between the glob and the read is left out, which changes the hash (fails safe).
+      // Any other read error must fail: leaving an unreadable seed/migration out of the hash could keep a
+      // stale baseline.
+      try {
+        files.push({ path: rel, contents: await readFile(resolve(cwd, rel), 'utf8') })
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code
+        if (code === 'ENOENT') continue
+        throw new BabystackError(
+          'CONFIG_INVALID',
+          `cannot read the watched file ${resolve(cwd, rel)} to compute the baseline invalidation hash (${code ?? 'unknown error'})`,
+          { cause: error },
+        )
+      }
     }
   }
   return computeInvalidationHash({
@@ -431,7 +433,14 @@ export async function wakeWith(deps: WakeDeps, options: WakeOptions = {}): Promi
       await adapter.dispose(existing).catch(() => {})
     }
     if (ready) {
-      const cached = await readBaselineSidecar(cacheDir, name)
+      // A corrupt or tampered sidecar is never served: treat it like a hash mismatch (dispose and rebuild,
+      // which rewrites the sidecar). Any other failure still propagates.
+      let cached: Baseline | undefined
+      try {
+        cached = await readBaselineSidecar(cacheDir, name)
+      } catch (error) {
+        if (!isBabystackError(error) || error.code !== 'BASELINE_CORRUPT') throw error
+      }
       // Reuse ONLY when the cached baseline's hash matches the current inputs (and no explicit opt-out).
       if (cached !== undefined && shouldReuseBaseline(cached, wantHash, force)) {
         return { instance: existing, baseline: cached, alreadyRunning: true }
@@ -488,7 +497,8 @@ export async function wake(
 }
 
 /** Discover the running container for this project + its baseline (for `baby home`/`reset`). Undefined if
- * asleep. `stale` = the seed inputs changed since this baseline was built with `baby wake`. */
+ * asleep. `stale` = the seed inputs changed since this baseline was built with `baby wake`. A corrupt
+ * baseline sidecar throws `BASELINE_CORRUPT` rather than reading as "nothing is awake". */
 export async function findRunning(
   config?: BabystackConfig,
   configPath?: string,
@@ -496,15 +506,9 @@ export async function findRunning(
   const cfg = config ?? (await loadConfig(configPath))
   const { adapter, name, service, cacheDir } = sessionAdapter(cfg, projectId(configPath))
   await ensureDockerAvailable() // so a Docker-down surfaces as DOCKER_UNAVAILABLE, not "nothing is awake"
-  const instance = await adapter.discover(name)
-  if (instance === undefined) return undefined
-  const baseline = await readBaselineSidecar(cacheDir, name)
-  if (baseline === undefined) return undefined
-  // `home`/`reset` do NOT rebuild (only `wake` does), so a changed migration/seed can't be fixed here — but
-  // it MUST be signalled, or the agent loop keeps serving stale seed silently (the trust cliff). Compare the
-  // current inputs' hash to the one this baseline was stamped with; the CLI surfaces `stale` as a warning.
-  const stale = baseline.invalidation !== (await resolveInvalidation(service, configPath))
-  return { instance, baseline, stale }
+  return findRunningWith({ adapter, name, cacheDir }, () =>
+    resolveInvalidation(service, configPath),
+  )
 }
 
 /** `baby sleep`: dispose this project's running container (if any). Returns how many were disposed. */

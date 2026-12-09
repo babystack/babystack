@@ -34,6 +34,7 @@ re-export it).
 | `Clock`, `CommandRunner`         | The only two channels to time and to the outside world. Real versions live in `@babystack/docker`; tests pass fakes.                                               |
 | `computeInvalidationHash`        | Hashes config text, build commands, engine image, baseline format version and the contents of watched files, so a changed input forces a rebuild.                  |
 | `redactSecrets(text, literals?)` | Best-effort scrubbing of URL credentials, `key=value` secrets, AWS key ids, bearer tokens, JWTs and provider tokens before text reaches an error or a log.         |
+| `isBabystackError(value)`        | True for a `BabystackError`, including one built by a second installed copy of this package (where `instanceof` is false). Reads a brand and never throws.         |
 
 The package implements **no engine**. Only the MySQL adapter (`@babystack/mysql`) exists today; the config
 types also name `redis`, `minio`, `dynamodb-local`, `elasticmq` and `localstack`, but those are typed only
@@ -138,7 +139,7 @@ The complete list of exports, with stability labels, is in the
 Summary:
 
 - Functions: `defineConfig`, `createStack`, `createPool`, `computeInvalidationHash`, `redactSecrets`.
-- Class: `BabystackError`. Constant: `BASELINE_FORMAT_VERSION` (bumped when the dump format changes, so
+- Class: `BabystackError`. Function: `isBabystackError`. Constant: `BASELINE_FORMAT_VERSION` (bumped when the dump format changes, so
   every cached baseline is invalidated).
 - Types: `Engine`, `Mode`, `EnvMap`, `ProvisionSpec`, `Instance`, `Baseline`, `Lease`, `SeedSpec`,
   `EngineAdapter`, `BabystackErrorCode`, `Clock`, `CommandRunner`, `CommandResult`, `CommandOptions`,
@@ -166,8 +167,10 @@ Other behaviour worth knowing:
   `BASELINE_BUILD_FAILED`, `BASELINE_CORRUPT`, `LEASE_FAILED`, `DISPOSE_FAILED`) are raised by the packages
   that do I/O, and are listed in the
   [error table of the API reference](https://github.com/babystack/babystack/blob/main/docs/guide/api-reference.md#12-error-codes).
-  `ENV_READ_TOO_EARLY` is the name of a `baby doctor` warning and is never thrown; `NOT_IMPLEMENTED` is
-  reserved and not thrown today.
+- Use `isBabystackError(value)` rather than `instanceof BabystackError` when two copies of core may be
+  installed: it checks a brand shared by all copies and never throws. It recognises errors from any copy of
+  core that includes this check (errors from 0.1.0 carry no brand), and a structured clone (for example
+  `postMessage`) drops the brand.
 
 ## Related documents
 
