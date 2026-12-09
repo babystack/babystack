@@ -46,6 +46,29 @@ describe.skipIf(process.env.CI === undefined && process.env.BABYSTACK_DOCKER_IT 
       await expect(backend.dispose(container.id)).resolves.toBeUndefined() // idempotent
     }, 90_000)
 
+    it('env passed BY NAME reaches the container, on both docker run and docker exec', async () => {
+      const container = await backend.provision({
+        image: IMAGE,
+        containerPort: 6379,
+        runId: RUN_ID,
+        env: { BABYSTACK_ITEST_RUN_VALUE: 'from-docker-run' },
+      })
+      created.push(container.id)
+      // `docker run -e NAME` took the value from the docker process env and baked it into the container.
+      expect((await backend.inspectEnv(container.id))['BABYSTACK_ITEST_RUN_VALUE']).toBe(
+        'from-docker-run',
+      )
+
+      const res = await backend.exec(
+        container.id,
+        ['sh', '-c', 'echo "$BABYSTACK_ITEST_EXEC_VALUE"'],
+        {
+          env: { BABYSTACK_ITEST_EXEC_VALUE: 'from-docker-exec' },
+        },
+      )
+      expect(res.stdout.trim()).toBe('from-docker-exec')
+    }, 90_000)
+
     it('gc reaps a labeled orphan', async () => {
       const container = await backend.provision({
         image: IMAGE,

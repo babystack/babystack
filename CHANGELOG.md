@@ -16,6 +16,10 @@ All notable changes to babystack are recorded here, in the
 - **@babystack/cli:** `baby --json` failures now report `{ "ok": false, "code": "<CODE>", "error": "<message>" }`: the error code is its own field instead of a prefix of `error`, and every failure carries both. The CLI-only codes are `UNEXPECTED` (not a babystack error), `NOT_AWAKE` (nothing is awake), `CHECKS_FAILED` (`baby doctor` with a failing check, which also keeps `checks`) and `UNKNOWN_COMMAND`.
 - **babystack:** the README leads with what babystack gives coding-agent tasks and test runs.
 
+### Security
+
+- **@babystack/docker:** the minted MySQL root password is passed to `docker run` by name, so it no longer appears in the host's process list while the container starts.
+
 ## [0.1.0] — 2026-07-21
 
 - The first public release, published by hand, without provenance. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for what
