@@ -253,11 +253,11 @@ its database and a URL. On the next run the baseline is reused, so provisioning 
 
 `cleanup` on a run — how the Vitest `globalSetup` teardown disposes the container:
 
-| Value               | Behavior                                                                                                                                                           |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `destroy` (default) | Container + worker DBs removed at the end of every run.                                                                                                            |
-| `keep`              | ✅ **Honored (0.7b).** The container is left up at teardown (its id printed with a `docker rm -f` / `baby sleep` hint) so you can inspect it, until you remove it. |
-| `keep-on-failure`   | ⏳ **Not yet honored** — the failure variant needs a Vitest run-result hook `globalSetup` teardown doesn't expose; falls through to `destroy` for now.             |
+| Value               | Behavior                                                                                                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `destroy` (default) | Container + worker DBs removed at the end of every run.                                                                                                     |
+| `keep`              | ✅ **Honored.** The container is left up at teardown (its id printed with a `docker rm -f` / `baby sleep` hint) so you can inspect it, until you remove it. |
+| `keep-on-failure`   | ⏳ **Not yet honored** — the failure variant needs a Vitest run-result hook `globalSetup` teardown doesn't expose; falls through to `destroy` for now.      |
 
 Killed a run (Ctrl-C / sleep / OOM)? Teardown didn't fire, so a container can be left behind. The
 label-scoped GC that reaps babystack-labeled leftovers exists (`DockerBackend.gc`) but is **not yet

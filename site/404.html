@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Page not found — babystack</title>
+    <meta
+      name="description"
+      content="This page does not exist. Go back to the babystack home page, the docs or the roadmap."
+    />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/png" href="/assets/logo-light-160.png" />
+    <script>
+      try {
+        var t = localStorage.getItem('babystack-theme') || 'light'
+        document.documentElement.setAttribute('data-theme', t)
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <section>
+        <div class="sec" style="text-align: center">
+          <div class="eyebrow" style="justify-content: center"><span class="sq"></span> 404</div>
+          <h1 style="margin-top: 16px">That page is not here.</h1>
+          <p class="lede" style="margin: 0 auto 30px">
+            The address may have a typo, or the page may have moved.
+          </p>
+          <div class="cta" style="justify-content: center">
+            <a class="btn btn-primary btn-lg" href="/">babystack home</a>
+            <a class="btn btn-secondary btn-lg" href="/docs">Docs</a>
+            <a class="btn btn-secondary btn-lg" href="/roadmap">Roadmap</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

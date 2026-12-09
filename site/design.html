@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>babystack — how it works</title>
+    <title>How babystack works: layers, lifecycle and the baseline cache</title>
     <meta
       name="description"
       content="How babystack works: the layers, the cold/hot lifecycle, one container many databases across processes, where the baseline comes from, the speed/cache model, and the rules it never breaks."
@@ -21,20 +21,36 @@
     <link rel="canonical" href="https://babystack.pages.dev/design" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="babystack" />
-    <meta property="og:title" content="babystack — how it works" />
+    <meta
+      property="og:title"
+      content="How babystack works: layers, lifecycle and the baseline cache"
+    />
     <meta
       property="og:description"
       content="How babystack works: the layers, the cold/hot lifecycle, one container many databases across processes, where the baseline comes from, the speed/cache model, and the rules it never breaks."
     />
     <meta property="og:url" content="https://babystack.pages.dev/design" />
-    <meta property="og:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="babystack — how it works" />
+    <meta property="og:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content='babystack: a baby dolphin peeking out of a stacked box, with the line "A local baby of your production stack."'
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="How babystack works: layers, lifecycle and the baseline cache"
+    />
     <meta
       name="twitter:description"
       content="How babystack works: the layers, the cold/hot lifecycle, one container many databases across processes, where the baseline comes from, the speed/cache model, and the rules it never breaks."
     />
-    <meta name="twitter:image" content="https://babystack.pages.dev/assets/logo-light-160.png" />
+    <meta name="twitter:image" content="https://babystack.pages.dev/assets/og.png" />
+    <meta
+      name="twitter:image:alt"
+      content='babystack: a baby dolphin peeking out of a stacked box, with the line "A local baby of your production stack."'
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -122,7 +138,7 @@
             with a small seeded baseline, and hands every test its own fresh copy over a normal
             connection URL — then throws it away. Here's how the whole thing fits together.
           </p>
-          <p class="note">pre-alpha · Phase 0 complete (0.1–0.8) · warm-pool speed (0.9) next</p>
+          <p class="note">pre-alpha · the MySQL + Vitest path has shipped · warm-pool speed next</p>
         </div>
       </section>
 
@@ -372,7 +388,7 @@
             <div class="card">
               <div class="klabel">
                 <code class="chip chip-beige">sql</code> / <code class="chip chip-beige">dump</code>
-                <span class="badge badge-later">Phase 1</span>
+                <span class="badge badge-later">planned</span>
               </div>
               <p>
                 babystack <strong>loads SQL files</strong> you hand it. No migration tooling runs —
@@ -382,7 +398,7 @@
             <div class="card">
               <div class="klabel">
                 <code class="chip chip-beige">from: &lt;url&gt;</code>
-                <span class="badge badge-later">Phase 1</span>
+                <span class="badge badge-later">planned</span>
               </div>
               <p>
                 babystack <strong>dumps an existing DB</strong> once. Creds used only at snapshot
@@ -413,22 +429,25 @@
               <div class="klabel">cold · once</div>
               <p>
                 build/load the baseline → <code class="chip chip-beige">mysqldump</code> → cache to
-                <code class="chip chip-beige">.babystack/cache</code>, keyed by a content hash of
-                the inputs.
+                <code class="chip chip-beige">.babystack/cache</code>, reused while a content hash
+                of the inputs is unchanged.
               </p>
             </div>
             <div class="card">
               <div class="klabel">warm · reuse</div>
               <p>
-                next run: hash matches → <strong>skip the build entirely</strong>. No scripts, no
-                DB. Rebuild only when an input changes. In CI: cache the dir.
+                next <code class="chip chip-beige">baby wake</code>: hash matches →
+                <strong>skip the build entirely</strong>. No scripts, no DB. Rebuild only when an
+                input changes. A Vitest run rebuilds the baseline every time today; reuse across
+                Vitest runs is planned.
               </p>
             </div>
             <div class="card">
               <div class="klabel">hot · per file</div>
               <p>
-                create a DB + load the cached dump (~0.3–2s). Later: warm pool + async reset, then
-                copy-on-write clone (sub-second).
+                create a DB + load the dump: ~250 ms per test file on the example app (measured;
+                method on the <a href="./why.html">why page</a>). Later: warm pool + async reset,
+                then copy-on-write clone.
               </p>
             </div>
           </div>
@@ -492,32 +511,34 @@
       <section>
         <div class="sec">
           <div class="eyebrow"><span class="sq"></span> 08 · where we are</div>
-          <h2 style="margin-top: 14px">Phase 0 complete — the MySQL + Vitest wedge, proven.</h2>
-          <p class="lede">One sub-phase at a time, each behind the adversarial review gate.</p>
+          <h2 style="margin-top: 14px">The MySQL + Vitest wedge, proven.</h2>
+          <p class="lede">One piece at a time, each reviewed before it shipped.</p>
           <div class="grid grid-3" style="margin-top: 32px">
             <div class="card">
-              <div class="klabel">0.1 core <span class="badge badge-built">done</span></div>
+              <div class="klabel">core <span class="badge badge-built">done</span></div>
               <p>seam + ports, fake-tested.</p>
             </div>
             <div class="card">
-              <div class="klabel">0.2 docker <span class="badge badge-built">done</span></div>
+              <div class="klabel">docker <span class="badge badge-built">done</span></div>
               <p>the generic muscle.</p>
             </div>
             <div class="card">
-              <div class="klabel">0.3 mysql <span class="badge badge-built">done</span></div>
+              <div class="klabel">mysql <span class="badge badge-built">done</span></div>
               <p>seeded baseline + leases.</p>
             </div>
             <div class="card">
-              <div class="klabel">0.4–0.5 <span class="badge badge-built">done</span></div>
+              <div class="klabel">
+                vitest + parallelism <span class="badge badge-built">done</span>
+              </div>
               <p>Vitest wiring · parallel isolation.</p>
             </div>
             <div class="card">
-              <div class="klabel">0.6 safety <span class="badge badge-built">done</span></div>
+              <div class="klabel">safety <span class="badge badge-built">done</span></div>
               <p>cache integrity + secret redaction.</p>
             </div>
             <div class="card">
               <div class="klabel">
-                0.7 CLI · 0.8 example <span class="badge badge-built">done</span>
+                CLI · example app <span class="badge badge-built">done</span>
               </div>
               <p>baby doctor, wake, home, reset and sleep, plus a real Express app.</p>
             </div>
@@ -527,7 +548,7 @@
               The engine + Vitest wedge is <strong>proven end-to-end against real MySQL</strong> — a
               seeded row survives build → dump → lease, and a stock
               <code class="chip chip-beige">pnpm test</code> hands each of N parallel workers its
-              own fresh, isolated database. Next: <strong>warm-pool speed (0.9)</strong>.
+              own fresh, isolated database. Next: <strong>warm-pool speed</strong>.
             </p>
           </div>
           <p class="note" style="margin-top: 26px">
@@ -552,8 +573,8 @@
             <span class="wordmark" style="font-size: 16px">babystack</span>
           </a>
           <p class="foot-blurb">
-            Real MySQL, fresh every run — a local baby of your production stack. Seeded, disposable,
-            real backing services for tests and AI agents.
+            A local baby of your production stack. Real, seeded databases for coding-agent tasks and
+            test runs. Real MySQL today.
           </p>
         </div>
         <nav class="foot-col" aria-label="Resources">
@@ -575,7 +596,12 @@
             href="https://github.com/babystack/babystack/blob/main/LICENSE"
             >License · Apache-2.0</a
           >
-          <span class="foot-muted">npm — coming with publish</span>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://www.npmjs.com/package/babystack"
+            >npm</a
+          >
         </nav>
         <nav class="foot-col" aria-label="Community">
           <div class="foot-h">Community</div>
@@ -590,6 +616,12 @@
             rel="noopener noreferrer"
             href="https://github.com/babystack/babystack/blob/main/CONTRIBUTING.md"
             >Contributing</a
+          >
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://github.com/babystack/babystack/blob/main/CODE_OF_CONDUCT.md"
+            >Code of Conduct</a
           >
           <a
             target="_blank"
