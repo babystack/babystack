@@ -18,6 +18,9 @@ coverage/
 .env.*
 !.env.example
 
+# private strings the release scans must never find (one regex per line); never committed
+.leak-needles
+
 # turbo
 .turbo/
 
