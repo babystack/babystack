@@ -135,7 +135,7 @@
           </p>
           <p class="note">
             Status: <span class="accent">pre-alpha</span> · the MySQL + Vitest path has shipped ·
-            warm-pool speed (0.9) next
+            warm-pool speed next
           </p>
         </div>
       </section>
@@ -161,7 +161,7 @@
           </p>
           <div class="grid grid-3" style="margin-top: 32px">
             <div class="card">
-              <div class="klabel">0.1 core <span class="badge badge-built">done</span></div>
+              <div class="klabel">core <span class="badge badge-built">done</span></div>
               <p>
                 The pure seam — <code class="chip chip-beige">Lease</code>/<code
                   class="chip chip-beige"
@@ -172,49 +172,49 @@
               </p>
             </div>
             <div class="card">
-              <div class="klabel">0.2 docker <span class="badge badge-built">done</span></div>
+              <div class="klabel">docker <span class="badge badge-built">done</span></div>
               <p>
                 The generic muscle — provision, authenticated wait-ready, idempotent dispose,
                 label-scoped GC.
               </p>
             </div>
             <div class="card">
-              <div class="klabel">0.3 mysql <span class="badge badge-built">done</span></div>
+              <div class="klabel">mysql <span class="badge badge-built">done</span></div>
               <p>
                 Seeded <code class="chip chip-beige">mysqldump</code> baseline in a scrubbed env;
                 fresh per-worker leased DBs.
               </p>
             </div>
             <div class="card">
-              <div class="klabel">0.4 vitest <span class="badge badge-built">done</span></div>
+              <div class="klabel">vitest <span class="badge badge-built">done</span></div>
               <p>
                 globalSetup + per-file setup;
                 <code class="chip chip-soft">DATABASE_URL</code> injected before the app imports.
               </p>
             </div>
             <div class="card">
-              <div class="klabel">0.5 parallelism <span class="badge badge-built">done</span></div>
+              <div class="klabel">parallelism <span class="badge badge-built">done</span></div>
               <p>
                 A DB per forked worker, cross-worker sentinel, baseline built exactly once, green
                 across repeats.
               </p>
             </div>
             <div class="card">
-              <div class="klabel">0.6 safety <span class="badge badge-built">done</span></div>
+              <div class="klabel">safety <span class="badge badge-built">done</span></div>
               <p>
                 Checksum-verified baselines (<code class="chip chip-beige">BASELINE_CORRUPT</code>)
                 + secret redaction.
               </p>
             </div>
             <div class="card">
-              <div class="klabel">0.7 cli + agent <span class="badge badge-built">done</span></div>
+              <div class="klabel">cli + agent <span class="badge badge-built">done</span></div>
               <p>
                 The <code class="chip chip-beige">baby</code> CLI — doctor · wake · home · reset ·
                 sleep, all <code class="chip chip-beige">--json</code>; the agent undo loop.
               </p>
             </div>
             <div class="card">
-              <div class="klabel">0.8 example app <span class="badge badge-built">done</span></div>
+              <div class="klabel">example app <span class="badge badge-built">done</span></div>
               <p>
                 Real Express 5 + Drizzle + MySQL, zero babystack imports, green in the CI
                 integration job.
@@ -232,7 +232,7 @@
 
           <div class="grid grid-2" style="margin-top: 32px">
             <div class="card">
-              <div class="klabel">speed as DX <span class="badge badge-later">next: 0.9</span></div>
+              <div class="klabel">speed as DX <span class="badge badge-later">next</span></div>
               <h3>Warm-pool speed.</h3>
               <p>
                 A pre-warmed container pool + per-worker DBs + async reset — with honest, measured
@@ -241,33 +241,40 @@
               </p>
             </div>
             <div class="card">
-              <div class="klabel">public MVP <span class="badge badge-later">planned</span></div>
-              <h3>Ship it wide.</h3>
+              <div class="klabel">public MVP <span class="badge badge-built">done</span></div>
+              <h3>The trustworthy cache.</h3>
               <p>
-                Logical-dump baseline · conservative invalidation hashing + explicit opt-out (lands
-                <em>before</em> any speed path) · local cache · GitHub Actions + CircleCI docs.
-                Flagship post, 3–4 example repos (Prisma / Drizzle / TypeORM),
+                Logical-dump baseline · conservative invalidation hashing + explicit opt-out (landed
+                <em>before</em> any speed path) · local cache ·
                 <code class="chip chip-beige">llms.txt</code>.
               </p>
             </div>
             <div class="card">
-              <div class="klabel">agents <span class="badge badge-later">planned</span></div>
+              <div class="klabel">launch <span class="badge badge-later">planned</span></div>
+              <h3>Ship it wide.</h3>
+              <p>
+                GitHub Actions + CircleCI docs. Flagship post, 3–4 example repos (Prisma / Drizzle /
+                TypeORM).
+              </p>
+            </div>
+            <div class="card">
+              <div class="klabel">agents <span class="badge badge-built">done</span></div>
               <h3>The agent data plane.</h3>
               <p>
                 The same engine over an agent-facing interface — <strong>CLI-first</strong> (<code
                   class="chip chip-beige"
                   >baby wake --json</code
-                >), MCP-optional. Launch into the coding-agent ecosystem. The interface is a choice,
-                not the identity.
+                >), MCP-optional and not scheduled. Next: launch into the coding-agent ecosystem.
+                The interface is a choice, not the identity.
               </p>
             </div>
             <div class="card">
               <div class="klabel">breadth <span class="badge badge-later">planned</span></div>
               <h3>More engines, each a mini-launch.</h3>
               <p>
-                Redis → MinIO (S3) → DynamoDB Local → ElasticMQ (SQS) → the LocalStack driver. The
-                launch cadence <em>is</em> the breadth. Pull-driven — we add an engine when the
-                wedge earns it.
+                Postgres first, then Redis → MinIO (S3) → DynamoDB Local → ElasticMQ (SQS) → the
+                LocalStack driver. The launch cadence <em>is</em> the breadth. Pull-driven — we add
+                an engine when the wedge earns it.
               </p>
             </div>
           </div>

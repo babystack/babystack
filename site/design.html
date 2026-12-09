@@ -138,9 +138,7 @@
             with a small seeded baseline, and hands every test its own fresh copy over a normal
             connection URL — then throws it away. Here's how the whole thing fits together.
           </p>
-          <p class="note">
-            pre-alpha · the MySQL + Vitest path has shipped · warm-pool speed (0.9) next
-          </p>
+          <p class="note">pre-alpha · the MySQL + Vitest path has shipped · warm-pool speed next</p>
         </div>
       </section>
 
@@ -514,28 +512,30 @@
           <p class="lede">One piece at a time, each reviewed before it shipped.</p>
           <div class="grid grid-3" style="margin-top: 32px">
             <div class="card">
-              <div class="klabel">0.1 core <span class="badge badge-built">done</span></div>
+              <div class="klabel">core <span class="badge badge-built">done</span></div>
               <p>seam + ports, fake-tested.</p>
             </div>
             <div class="card">
-              <div class="klabel">0.2 docker <span class="badge badge-built">done</span></div>
+              <div class="klabel">docker <span class="badge badge-built">done</span></div>
               <p>the generic muscle.</p>
             </div>
             <div class="card">
-              <div class="klabel">0.3 mysql <span class="badge badge-built">done</span></div>
+              <div class="klabel">mysql <span class="badge badge-built">done</span></div>
               <p>seeded baseline + leases.</p>
             </div>
             <div class="card">
-              <div class="klabel">0.4–0.5 <span class="badge badge-built">done</span></div>
+              <div class="klabel">
+                vitest + parallelism <span class="badge badge-built">done</span>
+              </div>
               <p>Vitest wiring · parallel isolation.</p>
             </div>
             <div class="card">
-              <div class="klabel">0.6 safety <span class="badge badge-built">done</span></div>
+              <div class="klabel">safety <span class="badge badge-built">done</span></div>
               <p>cache integrity + secret redaction.</p>
             </div>
             <div class="card">
               <div class="klabel">
-                0.7 CLI · 0.8 example <span class="badge badge-built">done</span>
+                CLI · example app <span class="badge badge-built">done</span>
               </div>
               <p>baby doctor, wake, home, reset and sleep, plus a real Express app.</p>
             </div>
@@ -545,7 +545,7 @@
               The engine + Vitest wedge is <strong>proven end-to-end against real MySQL</strong> — a
               seeded row survives build → dump → lease, and a stock
               <code class="chip chip-beige">pnpm test</code> hands each of N parallel workers its
-              own fresh, isolated database. Next: <strong>warm-pool speed (0.9)</strong>.
+              own fresh, isolated database. Next: <strong>warm-pool speed</strong>.
             </p>
           </div>
           <p class="note" style="margin-top: 26px">
